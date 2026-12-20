@@ -39,7 +39,7 @@
   },
   {
     "id": "phrase-thank-you",
-    "maori": "kia ora",
+    "maori": "tēnā koe",
     "english": [
       "thank you"
     ],
@@ -54,7 +54,16 @@
     "form_overrides": {},
     "source": "original-phrase-seed",
     "review_status": "provisional",
-    "match_policy": "exact-sentence"
+    "match_policy": "exact-sentence",
+    "alternatives": [
+      "kia ora",
+      "ngā mihi"
+    ],
+    "usage_note": "Tēnā koe addresses one person; kia ora can also express informal thanks, and ngā mihi conveys thanks or appreciation.",
+    "references": [
+      "https://maoridictionary.co.nz/search?keywords=T%C4%93n%C4%81+koe.",
+      "https://newzealandcurriculum.tahurangi.education.govt.nz/kia-ora---hi/5637168620.p"
+    ]
   },
   {
     "id": "phrase-see-you-later",
@@ -362,7 +371,7 @@
   },
   {
     "id": "phrase-i-love-you",
-    "maori": "e aroha ana ahau ki a koe",
+    "maori": "kei te aroha ahau ki a koe",
     "english": [
       "i love you"
     ],
@@ -377,6 +386,33 @@
     "form_overrides": {},
     "source": "original-phrase-seed",
     "review_status": "provisional",
-    "match_policy": "exact-sentence"
+    "match_policy": "exact-sentence",
+    "usage_note": "One established teaching example; other constructions are possible.",
+    "references": [
+      "https://www.dictionary.maori.nz/?lookup=ahau"
+    ]
+  },
+  {
+    "id": "phrase-please",
+    "maori": "tēnā koa",
+    "english": [
+      "please"
+    ],
+    "type": "phrase",
+    "category": "conversation",
+    "rank": 21,
+    "frequency_rank": null,
+    "ambiguity": "context-dependent",
+    "exclude_phrases": [],
+    "exclude_pattern": null,
+    "requires_noun_context": false,
+    "form_overrides": {},
+    "source": "original-phrase-seed",
+    "review_status": "provisional",
+    "match_policy": "manual-only",
+    "usage_note": "At the beginning of a request; not a general mechanical replacement for please in any position.",
+    "references": [
+      "https://maoridictionary.co.nz/word/7918"
+    ]
   }
 ]

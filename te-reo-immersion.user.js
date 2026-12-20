@@ -1,454 +1,294 @@
 // ==UserScript==
 // @name         Te Reo Immersion
 // @namespace    sam.local.te-reo
-// @version      1.0.0
-// @description  Learn te reo Māori through everyday English reading; choose 100 or 200 vocabulary items.
+// @version      2.0.0
+// @description  Adaptive te reo vocabulary and phrase practice for everyday reading.
 // @match        https://*/*
 // @match        http://*/*
 // @run-at       document-idle
 // @noframes
 // @grant        GM.getValue
 // @grant        GM.setValue
+// @grant        GM.xmlHttpRequest
+// @connect      raw.githubusercontent.com
+// @updateURL    https://raw.githubusercontent.com/S-C-H/te-reo-immersion/main/te-reo-immersion.user.js
+// @downloadURL  https://raw.githubusercontent.com/S-C-H/te-reo-immersion/main/te-reo-immersion.user.js
 // ==/UserScript==
-
 (() => {
   'use strict';
-  // Original starter list, ordered for everyday reading, not corpus frequency.
-  // Each line is a learning item: English variants separated by |, then Māori.
-  // Mixed-language vocabulary only; not a grammatical translation.
-  const first = `
-dog|dogs;kurī
-cat|cats;ngeru
-bird|birds;manu
-horse|horses;hōiho
-sheep;hipi
-cow|cows;kau
-pig|pigs;poaka
-rabbit|rabbits;rāpeti
-duck|ducks;parera
-chicken|chickens;heihei
-fish;ika
-food;kai
-water;wai
-milk;miraka
-bread;parāoa
-rice;raihi
-cheese;tīhi
-fruit;huarākau
-apple|apples;āporo
-banana|bananas;panana
-potato|potatoes;riwai
-egg|eggs;hēki
-coffee;kawhe
-tea;tī
-sugar;huka
-salt;tote
-vegetables;huawhenua
-seafood;kaimoana
-family|families;whānau
-child|children;tamariki
-baby|babies;pēpi
-mother|mothers;whaea
-father|fathers;matua
-grandmother|grandmothers;kuia
-grandfather|grandfathers;koro
-friend|friends;hoa
-woman|women;wahine
-man|men;tāne
-person|people;tangata
-teacher|teachers;kaiako
-student|students;ākonga
-school|schools;kura
-house|houses;whare
-home|homes;kāinga
-room|rooms;rūma
-bed|beds;moenga
-toilet|toilets;wharepaku
-bathroom|bathrooms;rūma kaukau
-door|doors;tatau
-window|windows;matapihi
-table|tables;tēpu
-chair|chairs;tūru
-book|books;pukapuka
-pen|pens;pene
-pencil|pencils;pene rākau
-phone|phones;waea
-computer|computers;rorohiko
-car|cars;motokā
-bicycle|bicycles;pahikara
-road|roads;rori
-bus|buses;pahi
-train|trains;tereina
-airplane|aeroplane|airplanes|aeroplanes;waka rererangi
-boat|boats;waka
-mountain|mountains;maunga
-river|rivers;awa
-lake|lakes;roto
-ocean|oceans;moana
-beach|beaches;tātahi
-island|islands;moutere
-forest|forests;ngahere
-tree|trees;rākau
-flower|flowers;putiputi
-garden|gardens;māra
-rain;ua
-snow;hukarere
-cloud|clouds;kapua
-sun;rā
-moon;marama
-star|stars;whetū
-sky;rangi
-wind;hau
-earthquake|earthquakes;rū whenua
-morning;ata
-night|nights;pō
-day|days;rā
-week|weeks;wiki
-month|months;marama
-year|years;tau
-summer;raumati
-winter;takurua
-springtime;kōanga
-autumn;ngahuru
-song|songs;waiata
-meeting|meetings;hui
-community|communities;hapori
-name|names;ingoa
-money;moni
-work;mahi
-school holidays;hararei kura
-`;
-  const second = `
-hospital|hospitals;hōhipera
-doctor|doctors;tākuta
-nurse|nurses;nēhi
-medicine|medicines;rongoā
-body|bodies;tinana
-head|heads;upoko
-hair;makawe
-eye|eyes;karu
-ear|ears;taringa
-nose|noses;ihu
-mouth|mouths;waha
-tooth|teeth;niho
-tongue|tongues;arero
-hand|hands;ringa
-foot|feet;waewae
-finger|fingers;matimati
-knee|knees;turi
-elbow|elbows;tuke
-shoulder|shoulders;pokohiwi
-stomach|stomachs;puku
-heart|hearts;manawa
-blood;toto
-skin;kiri
-bone|bones;kōiwi
-clothes;kākahu
-shirt|shirts;hāte
-shoe|shoes;hū
-hat|hats;pōtae
-coat|coats;koti
-sock|socks;tōkena
-trousers;tarau
-glasses;mōhiti
-bag|bags;pēke
-cup|cups;kapu
-plate|plates;pereti
-spoon|spoons;koko
-knife|knives;maripi
-fork|forks;paoka
-bottle|bottles;pātara
-clock|clocks;karaka
-watch|watches;karaka ā-ringa
-mirror|mirrors;whakaata
-soap;hopi
-towel|towels;taora
-blanket|blankets;paraikete
-pillow|pillows;urunga
-kitchen|kitchens;kīhini
-bedroom|bedrooms;rūma moe
-library|libraries;whare pukapuka
-shop|shops;toa
-supermarket|supermarkets;hokomaha
-airport|airports;taunga rererangi
-bridge|bridges;piriti
-city|cities;tāone nui
-village|villages;kāinga
-country|countries;whenua
-government;kāwanatanga
-parliament;pāremata
-law|laws;ture
-minister|ministers;minita
-police;pirihimana
-newspaper|newspapers;nūpepa
-letter|letters;reta
-photograph|photographs;whakaahua
-picture|pictures;pikitia
-music;puoro
-dance|dances;kanikani
-story|stories;pakiwaitara
-language|languages;reo
-prayer|prayers;karakia
-gift|gifts;koha
-visitor|visitors;manuhiri
-ancestor|ancestors;tīpuna
-tribe|tribes;iwi
-meeting house|meeting houses;wharenui
-canoe|canoes;waka
-holiday|holidays;hararei
-birthday|birthdays;rā whānau
-wedding|weddings;mārena
-breakfast;parakuihi
-lunch;tina
-dinner;hapa
-carrot|carrots;kāreti
-orange|oranges;ārani
-lemon|lemons;rēmana
-onion|onions;riki
-tomato|tomatoes;tōmato
-butter;pata
-ice cream;aihikirīmi
-chocolate;tiakarete
-honey;miere
-meat;mīti
-goat|goats;nanekoti
-shark|sharks;mangō
-whale|whales;tohorā
-dolphin|dolphins;aihe
-insect|insects;ngārara
-spider|spiders;pūngāwerewere
-bee|bees;pī
-sand;onepū
-`;
-  const parse = (s) => s.trim().split('\n').map(line => {
-    const [english, maori] = line.split(';');
-    return { forms:english.split('|'), maori:maori.trim() };
-  });
-  const vocab = [...parse(first), ...parse(second)];
-  // Common competing senses, idioms and compounds. Exclusion is preferable to
-  // confidently teaching a wrong sense. These are heuristics, not full NLP.
-  const blocks = {
-    fish: /\b(fish for|fish out|fish and chips)\b/i,
-    water: /\b(water down|water the|water plants|water garden|under water)\b/i,
-    work: /\b(work out|work up|work through|work on|work from|work with|work together|work well|will work|may work|should work|could work|can work|must work|does work|to work|we work|they work|i work|you work|work of art)\b/i,
-    train: /\b(train to be|train for|train the|train your|train a|train an|train people|train of thought|to train|will train)\b/i,
-    bird: /\b(bird's eye|bird watching)\b/i,
-    car: /\b(car park|car parks)\b/i,
-    school: /\b(school of fish|school of thought|school somebody|school of)\b/i,
-    star: /\b(movie star|pop star|rock star|star player|star rating|star wars|star in|star of|star sign)\b/i,
-    milk: /\b(milk the|milk a|milk it)\b/i,
-    apple: /\b(apple watch|apple music|apple pay|apple tv|apple store)\b/i,
-    cloud: /\b(cloud computing|cloud storage|cloud services|cloud platform)\b/i,
-    river: /\b(river bank|river bed)\b/i,
-    foot: /\b(on foot|square feet|cubic feet|\d+ feet|\d+ foot|foot the bill|foot of|six feet|three feet)\b/i,
-    orange: /\b(orange (?:colour|color|shirt|light|paint|line|dress|sky|hair|card)|bright orange|dark orange|pale orange)\b/i,
-    tea: /\b(tea party|tea tree)\b/i,
-    chair: /\b(chair of|chair the|chair a|vice chair|chairperson)\b/i,
-    table: /\b(table the|table a|table of contents|table tennis|periodic table|turn the tables)\b/i,
-    bed: /\b(bed of|river bed|flower bed|sea bed)\b/i,
-    book: /\b(book a|book an|book your|book the|book online|to book|book value|books a|books an)\b/i,
-    glasses: /\b(glasses of|wine glasses|drinking glasses|two glasses|three glasses)\b/i,
-    pen: /\b(pig pen|sheep pen|pen name|pen a|pen the)\b/i,
-    shop: /\b(shop online|shop around|shop for|shop at|to shop)\b/i,
-    watch: /\b(watch the|watch a|watch an|watch this|watch out|watch for|watching|to watch|will watch|watch how|watch what|watch your)\b/i,
-    hand: /\b(on the other hand|at hand|by hand|hand over|hand in|hand out|hand down|hand to|in hand|helping hand|hand of cards)\b/i,
-    heart: /\b(heart of|by heart|at heart|heart of gold|heart and soul|heart attack)\b/i,
-    head: /\b(head of|head to|head for|head up|head off|head the|head coach|head office|head start|ahead of|head down|headed)\b/i,
-    letter: /\b(letter of the alphabet|capital letter|lowercase letter|letter grade)\b/i,
-    body: /\b(body of|governing body|regulatory body|body corporate|body text)\b/i,
-    country: /\b(country music|country club|country road|cross country)\b/i,
-    dance: /\b(to dance|will dance|dancing|dance with|dance to|dance floor)\b/i,
-    name: /\b(name the|name a|name an|to name|name of the game|brand name)\b/i,
-    meeting: /\b(meeting the|meeting a|meeting your|meeting their|meeting our|meeting with success)\b/i,
-    day: /\b(day to day|day care|day off|day after day|day by day)\b/i,
-    room: /\b(room for|room to|make room|room temperature)\b/i,
-    garden: /\b(to garden|garden variety)\b/i,
-    wind: /\b(wind up|wind down|wind the|wind your|to wind|wind a)\b/i,
-    story: /\b(two story|three story|second story|first story|storey)\b/i,
-    mother: /\b(mother tongue|mother nature|mother board|mother of all)\b/i,
-    father: /\b(founding father|father of)\b/i,
-    dog: /\b(hot dogs?|dog days|dog tired|dog whistle|dog eat dog)\b/i,
-    pig: /\b(guinea pigs?|pig out)\b/i,
-    chicken: /\b(chicken out|chicken and egg)\b/i,
-    house: /\b(house of representatives|house of commons|house of lords|house the|house a|in house|house arrest|white house)\b/i,
-    salt: /\b(salt of the earth|grain of salt|salt the)\b/i,
-    minister: /\b(minister to)\b/i,
-    bridge: /\b(bridge the|bridge a|bridge gaps?|bridge loan|to bridge)\b/i,
-    rain: /\b(rain check|rain on|rain down)\b/i,
-    snow: /\b(snowed under|snow job)\b/i,
-    duck: /\b(duck down|duck under|duck out|duck the|to duck)\b/i,
-    coat: /\b(coat the|coat with|coat of|to coat)\b/i,
-    plate: /\b(tectonic plate|license plate|number plate|plate the)\b/i
-  };
-  // Māori has singular and plural lexical forms for these words.
-  const exact = {child:'tamaiti', women:'wāhine', people:'tāngata'};
-  const escapeRx = s => s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-  function makeMatcher(level) {
-    const map = new Map();
-    for (const v of vocab.slice(0, level)) for (const f of v.forms) map.set(f, v);
-    const terms = [...map.keys()].sort((a,b)=>b.length-a.length).map(escapeRx);
-    const rx = terms.length ? new RegExp('(?<![\\p{L}\\p{N}_])(' + terms.join('|') + ')(?![\\p{L}\\p{N}_]|[’\']s\\b)', 'giu') : null;
-    return {map,rx};
-  }
-  const nounOnly = new Set(['work','train','book','watch','shop','hand','head','wind','name','dance','letter','chair','table','water','fish','bridge','duck','coat','salt','rain','snow','meeting','gift','phone','picture','school','house','garden']);
-  function matches(text, matcher) {
-    if (!matcher.rx) return [];
-    const found = [];
-    matcher.rx.lastIndex=0;
-    for (const m of text.matchAll(matcher.rx)) {
-      const key=m[0].toLowerCase(), v=matcher.map.get(key), idx=m.index;
-      const before=text.slice(Math.max(0,idx-45),idx), after=text.slice(idx+m[0].length,idx+m[0].length+45);
-      const sentenceStart = !before.trim() || /[.!?]\s*["“']?\s*$/.test(before);
-      if (m[0] === m[0].toUpperCase() || (m[0] !== key && !sentenceStart)) continue;
-      if ((before.endsWith('-') || after.startsWith('-')) || /[’']s\b/i.test(after.slice(0,2))) continue;
-      const around=before+m[0]+after;
-      const rule=blocks[v.forms[0]];
-      if (rule) {
-        const conflicts=[...around.matchAll(new RegExp(rule.source,'gi'))];
-        if(conflicts.some(x=>x.index<before.length+m[0].length && x.index+x[0].length>before.length))continue;
-      }
-      // Ambiguous verb/noun: require a preceding noun cue. This is intentionally selective.
-      if (nounOnly.has(v.forms[0]) && !/\b(?:the|a|an|my|your|his|her|our|their|its|this|that|these|those|some|any|many|much|no|each|every|two|three|new|old|small|large|big|little)\s+$/i.test(before)) continue;
-      if (/\b(?:to|will|would|can|could|may|might|should|must|please)\s+$/i.test(before) && nounOnly.has(v.forms[0])) continue;
-      let mi=exact[key]||v.maori;
-      if (m[0] !== key) mi=mi.charAt(0).toLocaleUpperCase('mi')+mi.slice(1);
-      found.push({idx,end:idx+m[0].length,en:m[0],mi});
+  const bundled = {"manifest":{"schema_version":1,"version":"3d5ab65729f9f6a3","language":"mi","source_language":"en","datasets":{"vocabulary":{"path":"vocabulary.json","count":200,"sha256":"1d46f3466d2f9bbef0689ad02c60163bb00a6cf7f4ff56d67061692fafa6d323"},"phrases":{"path":"phrases.json","count":21,"sha256":"deaee6eb66830f41f5cc593e90f6e30aeb26431a725f4da91481b9c5afd25984"}},"tiers":[100,200],"review_status":"provisional","refresh_hours":24},"vocabulary":{"schema_version":1,"language":"mi","entries":[{"id":"word-dog","maori":"kurī","english":["dog","dogs"],"type":"noun","category":"everyday","rank":1,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(hot dogs?|dog days|dog tired|dog whistle|dog eat dog)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-cat","maori":"ngeru","english":["cat","cats"],"type":"noun","category":"everyday","rank":2,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-bird","maori":"manu","english":["bird","birds"],"type":"noun","category":"everyday","rank":3,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(bird's eye|bird watching)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-horse","maori":"hōiho","english":["horse","horses"],"type":"noun","category":"everyday","rank":4,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-sheep","maori":"hipi","english":["sheep"],"type":"noun","category":"everyday","rank":5,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-cow","maori":"kau","english":["cow","cows"],"type":"noun","category":"everyday","rank":6,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-pig","maori":"poaka","english":["pig","pigs"],"type":"noun","category":"everyday","rank":7,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(guinea pigs?|pig out)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-rabbit","maori":"rāpeti","english":["rabbit","rabbits"],"type":"noun","category":"everyday","rank":8,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-duck","maori":"parera","english":["duck","ducks"],"type":"noun","category":"everyday","rank":9,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(duck down|duck under|duck out|duck the|to duck)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-chicken","maori":"heihei","english":["chicken","chickens"],"type":"noun","category":"everyday","rank":10,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(chicken out|chicken and egg)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-fish","maori":"ika","english":["fish"],"type":"noun","category":"everyday","rank":11,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(fish for|fish out|fish and chips)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-food","maori":"kai","english":["food"],"type":"noun","category":"everyday","rank":12,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-water","maori":"wai","english":["water"],"type":"noun","category":"everyday","rank":13,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(water down|water the|water plants|water garden|under water)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-milk","maori":"miraka","english":["milk"],"type":"noun","category":"everyday","rank":14,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(milk the|milk a|milk it)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-bread","maori":"parāoa","english":["bread"],"type":"noun","category":"everyday","rank":15,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-rice","maori":"raihi","english":["rice"],"type":"noun","category":"everyday","rank":16,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-cheese","maori":"tīhi","english":["cheese"],"type":"noun","category":"everyday","rank":17,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-fruit","maori":"huarākau","english":["fruit"],"type":"noun","category":"everyday","rank":18,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-apple","maori":"āporo","english":["apple","apples"],"type":"noun","category":"everyday","rank":19,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(apple watch|apple music|apple pay|apple tv|apple store)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-banana","maori":"panana","english":["banana","bananas"],"type":"noun","category":"everyday","rank":20,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-potato","maori":"riwai","english":["potato","potatoes"],"type":"noun","category":"everyday","rank":21,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-egg","maori":"hēki","english":["egg","eggs"],"type":"noun","category":"everyday","rank":22,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-coffee","maori":"kawhe","english":["coffee"],"type":"noun","category":"everyday","rank":23,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-tea","maori":"tī","english":["tea"],"type":"noun","category":"everyday","rank":24,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(tea party|tea tree)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-sugar","maori":"huka","english":["sugar"],"type":"noun","category":"everyday","rank":25,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-salt","maori":"tote","english":["salt"],"type":"noun","category":"everyday","rank":26,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(salt of the earth|grain of salt|salt the)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-vegetables","maori":"huawhenua","english":["vegetables"],"type":"noun","category":"everyday","rank":27,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-seafood","maori":"kaimoana","english":["seafood"],"type":"noun","category":"everyday","rank":28,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-family","maori":"whānau","english":["family","families"],"type":"noun","category":"everyday","rank":29,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-child","maori":"tamariki","english":["child","children"],"type":"noun","category":"everyday","rank":30,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{"child":"tamaiti"},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-baby","maori":"pēpi","english":["baby","babies"],"type":"noun","category":"everyday","rank":31,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-mother","maori":"whaea","english":["mother","mothers"],"type":"noun","category":"everyday","rank":32,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(mother tongue|mother nature|mother board|mother of all)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-father","maori":"matua","english":["father","fathers"],"type":"noun","category":"everyday","rank":33,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(founding father|father of)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-grandmother","maori":"kuia","english":["grandmother","grandmothers"],"type":"noun","category":"everyday","rank":34,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-grandfather","maori":"koro","english":["grandfather","grandfathers"],"type":"noun","category":"everyday","rank":35,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-friend","maori":"hoa","english":["friend","friends"],"type":"noun","category":"everyday","rank":36,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-woman","maori":"wahine","english":["woman","women"],"type":"noun","category":"everyday","rank":37,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{"women":"wāhine"},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-man","maori":"tāne","english":["man","men"],"type":"noun","category":"everyday","rank":38,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-person","maori":"tangata","english":["person","people"],"type":"noun","category":"everyday","rank":39,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{"people":"tāngata"},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-teacher","maori":"kaiako","english":["teacher","teachers"],"type":"noun","category":"everyday","rank":40,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-student","maori":"ākonga","english":["student","students"],"type":"noun","category":"everyday","rank":41,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-school","maori":"kura","english":["school","schools"],"type":"noun","category":"everyday","rank":42,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(school of fish|school of thought|school somebody|school of)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-house","maori":"whare","english":["house","houses"],"type":"noun","category":"everyday","rank":43,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(house of representatives|house of commons|house of lords|house the|house a|in house|house arrest|white house)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-home","maori":"kāinga","english":["home","homes"],"type":"noun","category":"everyday","rank":44,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-room","maori":"rūma","english":["room","rooms"],"type":"noun","category":"everyday","rank":45,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(room for|room to|make room|room temperature)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-bed","maori":"moenga","english":["bed","beds"],"type":"noun","category":"everyday","rank":46,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(bed of|river bed|flower bed|sea bed)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-toilet","maori":"wharepaku","english":["toilet","toilets"],"type":"noun","category":"everyday","rank":47,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-bathroom","maori":"rūma kaukau","english":["bathroom","bathrooms"],"type":"noun","category":"everyday","rank":48,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-door","maori":"tatau","english":["door","doors"],"type":"noun","category":"everyday","rank":49,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-window","maori":"matapihi","english":["window","windows"],"type":"noun","category":"everyday","rank":50,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-table","maori":"tēpu","english":["table","tables"],"type":"noun","category":"everyday","rank":51,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(table the|table a|table of contents|table tennis|periodic table|turn the tables)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-chair","maori":"tūru","english":["chair","chairs"],"type":"noun","category":"everyday","rank":52,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(chair of|chair the|chair a|vice chair|chairperson)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-book","maori":"pukapuka","english":["book","books"],"type":"noun","category":"everyday","rank":53,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(book a|book an|book your|book the|book online|to book|book value|books a|books an)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-pen","maori":"pene","english":["pen","pens"],"type":"noun","category":"everyday","rank":54,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(pig pen|sheep pen|pen name|pen a|pen the)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-pencil","maori":"pene rākau","english":["pencil","pencils"],"type":"noun","category":"everyday","rank":55,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-phone","maori":"waea","english":["phone","phones"],"type":"noun","category":"everyday","rank":56,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-computer","maori":"rorohiko","english":["computer","computers"],"type":"noun","category":"everyday","rank":57,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-car","maori":"motokā","english":["car","cars"],"type":"noun","category":"everyday","rank":58,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(car park|car parks)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-bicycle","maori":"pahikara","english":["bicycle","bicycles"],"type":"noun","category":"everyday","rank":59,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-road","maori":"rori","english":["road","roads"],"type":"noun","category":"everyday","rank":60,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-bus","maori":"pahi","english":["bus","buses"],"type":"noun","category":"everyday","rank":61,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-train","maori":"tereina","english":["train","trains"],"type":"noun","category":"everyday","rank":62,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(train to be|train for|train the|train your|train a|train an|train people|train of thought|to train|will train)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-airplane","maori":"waka rererangi","english":["airplane","aeroplane","airplanes","aeroplanes"],"type":"noun","category":"everyday","rank":63,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-boat","maori":"waka","english":["boat","boats"],"type":"noun","category":"everyday","rank":64,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-mountain","maori":"maunga","english":["mountain","mountains"],"type":"noun","category":"everyday","rank":65,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-river","maori":"awa","english":["river","rivers"],"type":"noun","category":"everyday","rank":66,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(river bank|river bed)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-lake","maori":"roto","english":["lake","lakes"],"type":"noun","category":"everyday","rank":67,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-ocean","maori":"moana","english":["ocean","oceans"],"type":"noun","category":"everyday","rank":68,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-beach","maori":"tātahi","english":["beach","beaches"],"type":"noun","category":"everyday","rank":69,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-island","maori":"moutere","english":["island","islands"],"type":"noun","category":"everyday","rank":70,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-forest","maori":"ngahere","english":["forest","forests"],"type":"noun","category":"everyday","rank":71,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-tree","maori":"rākau","english":["tree","trees"],"type":"noun","category":"everyday","rank":72,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-flower","maori":"putiputi","english":["flower","flowers"],"type":"noun","category":"everyday","rank":73,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-garden","maori":"māra","english":["garden","gardens"],"type":"noun","category":"everyday","rank":74,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(to garden|garden variety)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-rain","maori":"ua","english":["rain"],"type":"noun","category":"everyday","rank":75,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(rain check|rain on|rain down)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-snow","maori":"hukarere","english":["snow"],"type":"noun","category":"everyday","rank":76,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(snowed under|snow job)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-cloud","maori":"kapua","english":["cloud","clouds"],"type":"noun","category":"everyday","rank":77,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(cloud computing|cloud storage|cloud services|cloud platform)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-sun","maori":"rā","english":["sun"],"type":"noun","category":"everyday","rank":78,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-moon","maori":"marama","english":["moon"],"type":"noun","category":"everyday","rank":79,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-star","maori":"whetū","english":["star","stars"],"type":"noun","category":"everyday","rank":80,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(movie star|pop star|rock star|star player|star rating|star wars|star in|star of|star sign)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-sky","maori":"rangi","english":["sky"],"type":"noun","category":"everyday","rank":81,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-wind","maori":"hau","english":["wind"],"type":"noun","category":"everyday","rank":82,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(wind up|wind down|wind the|wind your|to wind|wind a)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-earthquake","maori":"rū whenua","english":["earthquake","earthquakes"],"type":"noun","category":"everyday","rank":83,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-morning","maori":"ata","english":["morning"],"type":"noun","category":"everyday","rank":84,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-night","maori":"pō","english":["night","nights"],"type":"noun","category":"everyday","rank":85,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-day","maori":"rā","english":["day","days"],"type":"noun","category":"everyday","rank":86,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(day to day|day care|day off|day after day|day by day)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-week","maori":"wiki","english":["week","weeks"],"type":"noun","category":"everyday","rank":87,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-month","maori":"marama","english":["month","months"],"type":"noun","category":"everyday","rank":88,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-year","maori":"tau","english":["year","years"],"type":"noun","category":"everyday","rank":89,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-summer","maori":"raumati","english":["summer"],"type":"noun","category":"everyday","rank":90,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-winter","maori":"takurua","english":["winter"],"type":"noun","category":"everyday","rank":91,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-springtime","maori":"kōanga","english":["springtime"],"type":"noun","category":"everyday","rank":92,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-autumn","maori":"ngahuru","english":["autumn"],"type":"noun","category":"everyday","rank":93,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-song","maori":"waiata","english":["song","songs"],"type":"noun","category":"everyday","rank":94,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-meeting","maori":"hui","english":["meeting","meetings"],"type":"noun","category":"everyday","rank":95,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(meeting the|meeting a|meeting your|meeting their|meeting our|meeting with success)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-community","maori":"hapori","english":["community","communities"],"type":"noun","category":"everyday","rank":96,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-name","maori":"ingoa","english":["name","names"],"type":"noun","category":"everyday","rank":97,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(name the|name a|name an|to name|name of the game|brand name)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-money","maori":"moni","english":["money"],"type":"noun","category":"everyday","rank":98,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-work","maori":"mahi","english":["work"],"type":"noun","category":"everyday","rank":99,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(work out|work up|work through|work on|work from|work with|work together|work well|will work|may work|should work|could work|can work|must work|does work|to work|we work|they work|i work|you work|work of art)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-school-holidays","maori":"hararei kura","english":["school holidays"],"type":"noun","category":"everyday","rank":100,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-hospital","maori":"hōhipera","english":["hospital","hospitals"],"type":"noun","category":"everyday","rank":101,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-doctor","maori":"tākuta","english":["doctor","doctors"],"type":"noun","category":"everyday","rank":102,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-nurse","maori":"nēhi","english":["nurse","nurses"],"type":"noun","category":"everyday","rank":103,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-medicine","maori":"rongoā","english":["medicine","medicines"],"type":"noun","category":"everyday","rank":104,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-body","maori":"tinana","english":["body","bodies"],"type":"noun","category":"everyday","rank":105,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(body of|governing body|regulatory body|body corporate|body text)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-head","maori":"upoko","english":["head","heads"],"type":"noun","category":"everyday","rank":106,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(head of|head to|head for|head up|head off|head the|head coach|head office|head start|ahead of|head down|headed)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-hair","maori":"makawe","english":["hair"],"type":"noun","category":"everyday","rank":107,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-eye","maori":"karu","english":["eye","eyes"],"type":"noun","category":"everyday","rank":108,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-ear","maori":"taringa","english":["ear","ears"],"type":"noun","category":"everyday","rank":109,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-nose","maori":"ihu","english":["nose","noses"],"type":"noun","category":"everyday","rank":110,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-mouth","maori":"waha","english":["mouth","mouths"],"type":"noun","category":"everyday","rank":111,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-tooth","maori":"niho","english":["tooth","teeth"],"type":"noun","category":"everyday","rank":112,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-tongue","maori":"arero","english":["tongue","tongues"],"type":"noun","category":"everyday","rank":113,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-hand","maori":"ringa","english":["hand","hands"],"type":"noun","category":"everyday","rank":114,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(on the other hand|at hand|by hand|hand over|hand in|hand out|hand down|hand to|in hand|helping hand|hand of cards)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-foot","maori":"waewae","english":["foot","feet"],"type":"noun","category":"everyday","rank":115,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(on foot|square feet|cubic feet|\\d+ feet|\\d+ foot|foot the bill|foot of|six feet|three feet)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-finger","maori":"matimati","english":["finger","fingers"],"type":"noun","category":"everyday","rank":116,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-knee","maori":"turi","english":["knee","knees"],"type":"noun","category":"everyday","rank":117,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-elbow","maori":"tuke","english":["elbow","elbows"],"type":"noun","category":"everyday","rank":118,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-shoulder","maori":"pokohiwi","english":["shoulder","shoulders"],"type":"noun","category":"everyday","rank":119,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-stomach","maori":"puku","english":["stomach","stomachs"],"type":"noun","category":"everyday","rank":120,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-heart","maori":"manawa","english":["heart","hearts"],"type":"noun","category":"everyday","rank":121,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(heart of|by heart|at heart|heart of gold|heart and soul|heart attack)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-blood","maori":"toto","english":["blood"],"type":"noun","category":"everyday","rank":122,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-skin","maori":"kiri","english":["skin"],"type":"noun","category":"everyday","rank":123,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-bone","maori":"kōiwi","english":["bone","bones"],"type":"noun","category":"everyday","rank":124,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-clothes","maori":"kākahu","english":["clothes"],"type":"noun","category":"everyday","rank":125,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-shirt","maori":"hāte","english":["shirt","shirts"],"type":"noun","category":"everyday","rank":126,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-shoe","maori":"hū","english":["shoe","shoes"],"type":"noun","category":"everyday","rank":127,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-hat","maori":"pōtae","english":["hat","hats"],"type":"noun","category":"everyday","rank":128,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-coat","maori":"koti","english":["coat","coats"],"type":"noun","category":"everyday","rank":129,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(coat the|coat with|coat of|to coat)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-sock","maori":"tōkena","english":["sock","socks"],"type":"noun","category":"everyday","rank":130,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-trousers","maori":"tarau","english":["trousers"],"type":"noun","category":"everyday","rank":131,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-glasses","maori":"mōhiti","english":["glasses"],"type":"noun","category":"everyday","rank":132,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(glasses of|wine glasses|drinking glasses|two glasses|three glasses)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-bag","maori":"pēke","english":["bag","bags"],"type":"noun","category":"everyday","rank":133,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-cup","maori":"kapu","english":["cup","cups"],"type":"noun","category":"everyday","rank":134,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-plate","maori":"pereti","english":["plate","plates"],"type":"noun","category":"everyday","rank":135,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(tectonic plate|license plate|number plate|plate the)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-spoon","maori":"koko","english":["spoon","spoons"],"type":"noun","category":"everyday","rank":136,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-knife","maori":"maripi","english":["knife","knives"],"type":"noun","category":"everyday","rank":137,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-fork","maori":"paoka","english":["fork","forks"],"type":"noun","category":"everyday","rank":138,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-bottle","maori":"pātara","english":["bottle","bottles"],"type":"noun","category":"everyday","rank":139,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-clock","maori":"karaka","english":["clock","clocks"],"type":"noun","category":"everyday","rank":140,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-watch","maori":"karaka ā-ringa","english":["watch","watches"],"type":"noun","category":"everyday","rank":141,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(watch the|watch a|watch an|watch this|watch out|watch for|watching|to watch|will watch|watch how|watch what|watch your)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-mirror","maori":"whakaata","english":["mirror","mirrors"],"type":"noun","category":"everyday","rank":142,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-soap","maori":"hopi","english":["soap"],"type":"noun","category":"everyday","rank":143,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-towel","maori":"taora","english":["towel","towels"],"type":"noun","category":"everyday","rank":144,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-blanket","maori":"paraikete","english":["blanket","blankets"],"type":"noun","category":"everyday","rank":145,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-pillow","maori":"urunga","english":["pillow","pillows"],"type":"noun","category":"everyday","rank":146,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-kitchen","maori":"kīhini","english":["kitchen","kitchens"],"type":"noun","category":"everyday","rank":147,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-bedroom","maori":"rūma moe","english":["bedroom","bedrooms"],"type":"noun","category":"everyday","rank":148,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-library","maori":"whare pukapuka","english":["library","libraries"],"type":"noun","category":"everyday","rank":149,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-shop","maori":"toa","english":["shop","shops"],"type":"noun","category":"everyday","rank":150,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(shop online|shop around|shop for|shop at|to shop)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-supermarket","maori":"hokomaha","english":["supermarket","supermarkets"],"type":"noun","category":"everyday","rank":151,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-airport","maori":"taunga rererangi","english":["airport","airports"],"type":"noun","category":"everyday","rank":152,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-bridge","maori":"piriti","english":["bridge","bridges"],"type":"noun","category":"everyday","rank":153,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(bridge the|bridge a|bridge gaps?|bridge loan|to bridge)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-city","maori":"tāone nui","english":["city","cities"],"type":"noun","category":"everyday","rank":154,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-village","maori":"kāinga","english":["village","villages"],"type":"noun","category":"everyday","rank":155,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-country","maori":"whenua","english":["country","countries"],"type":"noun","category":"everyday","rank":156,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(country music|country club|country road|cross country)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-government","maori":"kāwanatanga","english":["government"],"type":"noun","category":"everyday","rank":157,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-parliament","maori":"pāremata","english":["parliament"],"type":"noun","category":"everyday","rank":158,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-law","maori":"ture","english":["law","laws"],"type":"noun","category":"everyday","rank":159,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-minister","maori":"minita","english":["minister","ministers"],"type":"noun","category":"everyday","rank":160,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(minister to)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-police","maori":"pirihimana","english":["police"],"type":"noun","category":"everyday","rank":161,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-newspaper","maori":"nūpepa","english":["newspaper","newspapers"],"type":"noun","category":"everyday","rank":162,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-letter","maori":"reta","english":["letter","letters"],"type":"noun","category":"everyday","rank":163,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(letter of the alphabet|capital letter|lowercase letter|letter grade)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-photograph","maori":"whakaahua","english":["photograph","photographs"],"type":"noun","category":"everyday","rank":164,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-picture","maori":"pikitia","english":["picture","pictures"],"type":"noun","category":"everyday","rank":165,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-music","maori":"puoro","english":["music"],"type":"noun","category":"everyday","rank":166,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-dance","maori":"kanikani","english":["dance","dances"],"type":"noun","category":"everyday","rank":167,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(to dance|will dance|dancing|dance with|dance to|dance floor)\\b","requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-story","maori":"pakiwaitara","english":["story","stories"],"type":"noun","category":"everyday","rank":168,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(two story|three story|second story|first story|storey)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-language","maori":"reo","english":["language","languages"],"type":"noun","category":"everyday","rank":169,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-prayer","maori":"karakia","english":["prayer","prayers"],"type":"noun","category":"everyday","rank":170,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-gift","maori":"koha","english":["gift","gifts"],"type":"noun","category":"everyday","rank":171,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":true,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-visitor","maori":"manuhiri","english":["visitor","visitors"],"type":"noun","category":"everyday","rank":172,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-ancestor","maori":"tīpuna","english":["ancestor","ancestors"],"type":"noun","category":"everyday","rank":173,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-tribe","maori":"iwi","english":["tribe","tribes"],"type":"noun","category":"everyday","rank":174,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-meeting-house","maori":"wharenui","english":["meeting house","meeting houses"],"type":"noun","category":"everyday","rank":175,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-canoe","maori":"waka","english":["canoe","canoes"],"type":"noun","category":"everyday","rank":176,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-holiday","maori":"hararei","english":["holiday","holidays"],"type":"noun","category":"everyday","rank":177,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-birthday","maori":"rā whānau","english":["birthday","birthdays"],"type":"noun","category":"everyday","rank":178,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-wedding","maori":"mārena","english":["wedding","weddings"],"type":"noun","category":"everyday","rank":179,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-breakfast","maori":"parakuihi","english":["breakfast"],"type":"noun","category":"everyday","rank":180,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-lunch","maori":"tina","english":["lunch"],"type":"noun","category":"everyday","rank":181,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-dinner","maori":"hapa","english":["dinner"],"type":"noun","category":"everyday","rank":182,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-carrot","maori":"kāreti","english":["carrot","carrots"],"type":"noun","category":"everyday","rank":183,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-orange","maori":"ārani","english":["orange","oranges"],"type":"noun","category":"everyday","rank":184,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":"\\b(orange (?:colour|color|shirt|light|paint|line|dress|sky|hair|card)|bright orange|dark orange|pale orange)\\b","requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-lemon","maori":"rēmana","english":["lemon","lemons"],"type":"noun","category":"everyday","rank":185,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-onion","maori":"riki","english":["onion","onions"],"type":"noun","category":"everyday","rank":186,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-tomato","maori":"tōmato","english":["tomato","tomatoes"],"type":"noun","category":"everyday","rank":187,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-butter","maori":"pata","english":["butter"],"type":"noun","category":"everyday","rank":188,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-ice-cream","maori":"aihikirīmi","english":["ice cream"],"type":"noun","category":"everyday","rank":189,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-chocolate","maori":"tiakarete","english":["chocolate"],"type":"noun","category":"everyday","rank":190,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-honey","maori":"miere","english":["honey"],"type":"noun","category":"everyday","rank":191,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-meat","maori":"mīti","english":["meat"],"type":"noun","category":"everyday","rank":192,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-goat","maori":"nanekoti","english":["goat","goats"],"type":"noun","category":"everyday","rank":193,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-shark","maori":"mangō","english":["shark","sharks"],"type":"noun","category":"everyday","rank":194,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-whale","maori":"tohorā","english":["whale","whales"],"type":"noun","category":"everyday","rank":195,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-dolphin","maori":"aihe","english":["dolphin","dolphins"],"type":"noun","category":"everyday","rank":196,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-insect","maori":"ngārara","english":["insect","insects"],"type":"noun","category":"everyday","rank":197,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-spider","maori":"pūngāwerewere","english":["spider","spiders"],"type":"noun","category":"everyday","rank":198,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-bee","maori":"pī","english":["bee","bees"],"type":"noun","category":"everyday","rank":199,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"},{"id":"word-sand","maori":"onepū","english":["sand"],"type":"noun","category":"everyday","rank":200,"frequency_rank":null,"ambiguity":"unassessed","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-seed-v1","review_status":"provisional"}]},"phrases":{"schema_version":1,"language":"mi","entries":[{"id":"phrase-good-morning","maori":"mōrena","english":["good morning"],"type":"phrase","category":"conversation","rank":1,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-phrase-seed","review_status":"provisional","match_policy":"exact-sentence"},{"id":"phrase-good-night","maori":"pō mārie","english":["good night"],"type":"phrase","category":"conversation","rank":2,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-phrase-seed","review_status":"provisional","match_policy":"exact-sentence"},{"id":"phrase-thank-you","maori":"tēnā koe","english":["thank you"],"type":"phrase","category":"conversation","rank":3,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-phrase-seed","review_status":"provisional","match_policy":"exact-sentence","alternatives":["kia ora","ngā mihi"],"usage_note":"Tēnā koe addresses one person; kia ora can also express informal thanks, and ngā mihi conveys thanks or appreciation.","references":["https://maoridictionary.co.nz/search?keywords=T%C4%93n%C4%81+koe.","https://newzealandcurriculum.tahurangi.education.govt.nz/kia-ora---hi/5637168620.p"]},{"id":"phrase-see-you-later","maori":"ka kite anō","english":["see you later"],"type":"phrase","category":"conversation","rank":4,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-phrase-seed","review_status":"provisional","match_policy":"exact-sentence"},{"id":"phrase-come-here","maori":"haere mai","english":["come here"],"type":"phrase","category":"conversation","rank":5,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-phrase-seed","review_status":"provisional","match_policy":"exact-sentence"},{"id":"phrase-go-away","maori":"haere atu","english":["go away"],"type":"phrase","category":"conversation","rank":6,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-phrase-seed","review_status":"provisional","match_policy":"exact-sentence"},{"id":"phrase-sit-down","maori":"e noho","english":["sit down"],"type":"phrase","category":"conversation","rank":7,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-phrase-seed","review_status":"provisional","match_policy":"exact-sentence"},{"id":"phrase-stand-up","maori":"e tū","english":["stand up"],"type":"phrase","category":"conversation","rank":8,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-phrase-seed","review_status":"provisional","match_policy":"exact-sentence"},{"id":"phrase-be-strong","maori":"kia kaha","english":["be strong"],"type":"phrase","category":"conversation","rank":9,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-phrase-seed","review_status":"provisional","match_policy":"exact-sentence"},{"id":"phrase-well-done","maori":"ka pai","english":["well done"],"type":"phrase","category":"conversation","rank":10,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-phrase-seed","review_status":"provisional","match_policy":"exact-sentence"},{"id":"phrase-what-is-your-name","maori":"ko wai tō ingoa","english":["what is your name"],"type":"phrase","category":"conversation","rank":11,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-phrase-seed","review_status":"provisional","match_policy":"exact-sentence"},{"id":"phrase-my-name-is","maori":"ko tōku ingoa ko","english":["my name is"],"type":"phrase","category":"conversation","rank":12,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-phrase-seed","review_status":"provisional","match_policy":"manual-only"},{"id":"phrase-how-are-you","maori":"kei te pēhea koe","english":["how are you"],"type":"phrase","category":"conversation","rank":13,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-phrase-seed","review_status":"provisional","match_policy":"exact-sentence"},{"id":"phrase-i-am-well","maori":"kei te pai ahau","english":["i am well"],"type":"phrase","category":"conversation","rank":14,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-phrase-seed","review_status":"provisional","match_policy":"exact-sentence"},{"id":"phrase-i-am-hungry","maori":"kei te hiakai ahau","english":["i am hungry"],"type":"phrase","category":"conversation","rank":15,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-phrase-seed","review_status":"provisional","match_policy":"exact-sentence"},{"id":"phrase-i-am-thirsty","maori":"kei te matewai ahau","english":["i am thirsty"],"type":"phrase","category":"conversation","rank":16,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-phrase-seed","review_status":"provisional","match_policy":"exact-sentence"},{"id":"phrase-i-am-tired","maori":"kei te ngenge ahau","english":["i am tired"],"type":"phrase","category":"conversation","rank":17,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-phrase-seed","review_status":"provisional","match_policy":"exact-sentence"},{"id":"phrase-where-are-you","maori":"kei hea koe","english":["where are you"],"type":"phrase","category":"conversation","rank":18,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-phrase-seed","review_status":"provisional","match_policy":"exact-sentence"},{"id":"phrase-i-am-going","maori":"kei te haere ahau","english":["i am going"],"type":"phrase","category":"conversation","rank":19,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-phrase-seed","review_status":"provisional","match_policy":"exact-sentence"},{"id":"phrase-i-love-you","maori":"kei te aroha ahau ki a koe","english":["i love you"],"type":"phrase","category":"conversation","rank":20,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-phrase-seed","review_status":"provisional","match_policy":"exact-sentence","usage_note":"One established teaching example; other constructions are possible.","references":["https://www.dictionary.maori.nz/?lookup=ahau"]},{"id":"phrase-please","maori":"tēnā koa","english":["please"],"type":"phrase","category":"conversation","rank":21,"frequency_rank":null,"ambiguity":"context-dependent","exclude_phrases":[],"exclude_pattern":null,"requires_noun_context":false,"form_overrides":{},"source":"original-phrase-seed","review_status":"provisional","match_policy":"manual-only","usage_note":"At the beginning of a request; not a general mechanical replacement for please in any position.","references":["https://maoridictionary.co.nz/word/7918"]}]}};
+  const BASE = 'https://raw.githubusercontent.com/S-C-H/te-reo-immersion/main/data/';
+  const DAY=86400000, LIMIT=3000, MAX_BYTES=6000000;
+  const MODES=['adaptive','replace','inline','ruby'];
+  const N='reo-immersion-word';
+  const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const validText=s=>typeof s==='string' && s.length>0 && s.length<=250 && !/[\u0000-\u001f<>]/.test(s);
+  function validateBundle(b) {
+    const m=b?.manifest;
+    if(m?.schema_version!==1||m.language!=='mi'||m.source_language!=='en'||!(/^[a-f0-9]{16}$/).test(m.version)||!Array.isArray(m.tiers))throw Error('Invalid manifest');
+    const ids=new Set();
+    for(const name of ['vocabulary','phrases']){
+      const list=b[name]?.entries; const meta=m.datasets?.[name];
+      if(b[name]?.schema_version!==1||b[name]?.language!=='mi'||!Array.isArray(list)||list.length>LIMIT||meta?.path!==name+'.json'||meta.count!==list.length||!(/^[a-f0-9]{64}$/).test(meta.sha256))throw Error('Invalid '+name);
+      const forms=new Set();
+      list.forEach((e,i)=>{
+        if(!validText(e.id)||ids.has(e.id)||e.rank!==i+1||!validText(e.maori)||!Array.isArray(e.english)||!e.english.length||e.english.length>20)throw Error('Invalid entry');
+        ids.add(e.id);
+        for(const f of e.english){if(!validText(f)||f!==f.toLowerCase()||forms.has(f))throw Error('Invalid form');forms.add(f);}
+        if(e.exclude_pattern){if(typeof e.exclude_pattern!=='string'||e.exclude_pattern.length>600)throw Error('Invalid exclusion');new RegExp(e.exclude_pattern,'gi');}
+        if(e.exclude_phrases!==undefined&&(!Array.isArray(e.exclude_phrases)||e.exclude_phrases.some(f=>!validText(f))))throw Error('Invalid excluded phrase');
+        if(e.form_overrides){for(const [k,v] of Object.entries(e.form_overrides))if(!e.english.includes(k)||!validText(v))throw Error('Invalid override');}
+        if(name==='phrases'&&!['exact-sentence','manual-only'].includes(e.match_policy))throw Error('Invalid phrase policy');
+      });
     }
-    return found;
+    const expected=[100,200,500,1000,2000].filter(n=>n<=b.vocabulary.entries.length);
+    if(JSON.stringify(m.tiers)!==JSON.stringify(expected)||!expected.length)throw Error('Invalid tiers');
+    return b;
   }
-  // Node test hook; no impact in a browser.
-  if (typeof document==='undefined') {
-    if(typeof module!=='undefined') module.exports={vocab,makeMatcher,matches};
+  function makeMatcher(level,b=bundled,phrases=false){
+    const map=new Map();
+    for(const e of b.vocabulary.entries.slice(0,level))for(const f of e.english)map.set(f,{...e,guard:e.exclude_pattern?new RegExp(e.exclude_pattern,'gi'):null});
+    const terms=[...map.keys()].sort((a,b)=>b.length-a.length).map(esc);
+    const rx=terms.length?new RegExp('(?<![\\p{L}\\p{N}_])('+terms.join('|')+')(?![\\p{L}\\p{N}_]|[’\']s\\b)','giu'):null;
+    const phraseMap=new Map();
+    if(phrases)for(const e of b.phrases.entries)if(e.match_policy==='exact-sentence')for(const f of e.english)phraseMap.set(f,e);
+    return {map,rx,phraseMap};
+  }
+  function matches(text,matcher,allowPhrases=true){
+    const results=[];
+    // Only match complete sentences with safe punctuation, never verb fragments.
+    if(allowPhrases&&matcher.phraseMap.size){
+      for(const m of text.matchAll(/[^.!?\n]+(?:[.!?]+|$)/g)){
+        const body=m[0].trim().replace(/[.!?]+$/,'').trim();
+        const e=matcher.phraseMap.get(body.toLowerCase());
+        if(e&&body!==body.toUpperCase()){
+          const idx=m.index+m[0].indexOf(body);
+          results.push({idx,end:idx+body.length,en:body,mi:capitalize(e.maori,body),id:e.id,entry:e});
+        }
+      }
+    }
+    if(!matcher.rx)return results;
+    for(const m of text.matchAll(matcher.rx)){
+      const key=m[0].toLowerCase(),e=matcher.map.get(key),idx=m.index,end=idx+m[0].length;
+      if(results.some(r=>idx<r.end&&end>r.idx))continue;
+      const before=text.slice(Math.max(0,idx-50),idx),after=text.slice(end,end+50),around=before+m[0]+after;
+      const sentenceStart=!before.trim()||/[.!?]\s*["“']?\s*$/.test(before);
+      if(m[0]===m[0].toUpperCase()||(m[0]!==key&&!sentenceStart)||before.endsWith('-')||after.startsWith('-'))continue;
+      if(e.guard){e.guard.lastIndex=0;if([...around.matchAll(e.guard)].some(x=>x.index<before.length+m[0].length&&x.index+x[0].length>before.length))continue;}
+      if((e.exclude_phrases||[]).some(p=>{const re=new RegExp('\\b'+esc(p)+'\\b','gi');return [...around.matchAll(re)].some(x=>x.index<before.length+m[0].length&&x.index+x[0].length>before.length);}))continue;
+      if(e.requires_noun_context&&!/\b(?:the|a|an|my|your|his|her|our|their|its|this|that|these|those|some|any|many|much|no|each|every|two|three|new|old|small|large|big|little)\s+$/i.test(before))continue;
+      results.push({idx,end,en:m[0],mi:capitalize(e.form_overrides?.[key]||e.maori,m[0]),id:e.id,entry:e});
+    }
+    return results.sort((a,b)=>a.idx-b.idx);
+  }
+  function capitalize(mi,en){return /^[A-Z]/.test(en)?mi[0].toLocaleUpperCase('mi')+mi.slice(1):mi;}
+  function progressStage(p={}){
+    if(p.mastered)return 'mastered';
+    if((p.correctDays?.length||0)>=3)return 'familiar';
+    if(p.exposures>=2||p.correctDays?.length)return 'learning';
+    return 'new';
+  }
+  function updateProgress(p={},event,day){
+    const next={exposures:0,reveals:0,correctDays:[],mastered:false,...p};
+    next.correctDays=[...new Set(next.correctDays||[])];
+    if(event==='seen')next.exposures++;
+    if(event==='reveal')next.reveals++;
+    if(event==='known'&&!next.correctDays.includes(day))next.correctDays.push(day);
+    if(event==='practice'){next.correctDays=[];next.mastered=false;}
+    if(event==='mastered')next.mastered=true;
+    return next;
+  }
+  function presentation(mode,p){
+    if(mode!=='adaptive')return mode;
+    const stage=progressStage(p);
+    return stage==='new'?'ruby':stage==='mastered'?'plain':'replace';
+  }
+  async function sha256(text){
+    if(!globalThis.crypto?.subtle)throw Error('Secure crypto unavailable');
+    const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  async function loadRemote(get,previous){
+    const manifest=JSON.parse(await get(BASE+'manifest.json'));
+    if(manifest.schema_version!==1||manifest.language!=='mi'||manifest.source_language!=='en'||!(/^[a-f0-9]{16}$/).test(manifest.version))throw Error('Unsupported manifest');
+    if(previous?.manifest.version===manifest.version&&JSON.stringify(previous.manifest.datasets)===JSON.stringify(manifest.datasets))return previous;
+    const bundle={manifest};
+    for(const name of ['vocabulary','phrases']){
+      const meta=manifest.datasets?.[name];
+      if(meta?.path!==name+'.json'||!(/^[a-f0-9]{64}$/).test(meta.sha256))throw Error('Unsafe path or hash');
+      const raw=await get(BASE+name+'.json');
+      if(await sha256(raw)!==meta.sha256)throw Error('Dataset checksum mismatch');
+      bundle[name]=JSON.parse(raw);
+    }
+    return validateBundle(bundle);
+  }
+  if(typeof document==='undefined'){
+    if(typeof module!=='undefined')module.exports={vocab:bundled.vocabulary.entries,makeMatcher,matches,validateBundle,progressStage,updateProgress,presentation,loadRemote,bundled};
     return;
   }
-  if (window.top!==window.self || !document.body || document.getElementById('reo-immersion-controls')) return;
-  const exclude='a,button,input,textarea,select,label,form,pre,code,kbd,script,style,svg,math,[contenteditable]:not([contenteditable="false"]),[role="button"],[role="textbox"],[role="navigation"],[aria-hidden="true"],[translate="no"],[lang^="mi"],.reo-immersion-word,#reo-immersion-controls';
-  const wordClass='reo-immersion-word';
-  const defaults={level:100,disabledHosts:[]};
-  let state={...defaults}, matcher, active=true, queue=new Set(), scheduled=false, observer;
-  const host=location.hostname;
-  let storageAvailable=false;
-  async function load() {
-    try {
-      if(typeof GM !== 'undefined' && GM.getValue && GM.setValue) {
-        state={...defaults,...await GM.getValue('reo-settings',defaults)};
-        storageAvailable=true;
-      } else {
-        state={...defaults,...JSON.parse(localStorage.getItem('reo-local-settings')||'{}')};
-      }
-    } catch {}
-    if(![100,200].includes(state.level)) state.level=100;
-    if(!Array.isArray(state.disabledHosts)) state.disabledHosts=[];
+  if(window.top!==window.self||!document.body||document.getElementById('reo-immersion-controls'))return;
+  const defaults={level:100,mode:'adaptive',phrases:true,disabledHosts:[]};
+  const exclude='a,button,input,textarea,select,label,form,pre,code,kbd,script,style,svg,math,[contenteditable]:not([contenteditable="false"]),[role="button"],[role="textbox"],[role="navigation"],[aria-hidden="true"],[translate="no"],[lang^="mi"],.'+N+',#reo-immersion-controls';
+  let state={...defaults}, bundle=bundled, progress={}, active=false, matcher, observer, visibility, ui, selected;
+  let queue=new Set(),seen=new Set(), scheduled=false, saveChain=Promise.resolve(), refreshing=false, status='Bundled vocabulary';
+  const wordInfo=new WeakMap(), host=location.hostname;
+  const persistent=typeof GM!=='undefined'&&typeof GM.getValue==='function'&&typeof GM.setValue==='function';
+  const read=async(k,d)=>{try{return persistent?await GM.getValue(k,d):d;}catch{return d;}};
+  const write=async(k,v)=>{if(persistent)await GM.setValue(k,v);};
+  const localDay=()=>new Date().toLocaleDateString('en-CA');
+  function record(id,event){
+    progress[id]=updateProgress(progress[id],event,localDay());
+    if(event!=='seen')ui?.update();
+    // Serialize updates and merge the latest per-item value to avoid losing other tabs' progress.
+    saveChain=saveChain.then(async()=>{const all=await read('reo-progress-v2',{});all[id]=updateProgress(all[id],event,localDay());await write('reo-progress-v2',all);}).catch(()=>{status='Local storage unavailable';ui?.update();});
   }
-  async function save() {
-    try {
-      if(storageAvailable) await GM.setValue('reo-settings',state);
-      else localStorage.setItem('reo-local-settings',JSON.stringify(state));
-    } catch {}
-  }
-  function eligible(node) {
-    const p=node.parentElement;
-    if(!p || !p.closest('p,article li,main li,blockquote') || p.closest(exclude)) return false;
-    const lang=p.closest('[lang]')?.getAttribute('lang');
-    if(lang && !/^en(?:-|$)/i.test(lang)) return false;
-    if(!node.data.trim() || node.data.length>30000) return false;
-    const style=getComputedStyle(p);
-    return style.display!=='none' && style.visibility!=='hidden';
-  }
-  function replace(node) {
-    if(!active||!node.isConnected||!eligible(node))return;
-    const hits=matches(node.data,matcher);
-    if(!hits.length)return;
-    let last=0; const fragment=document.createDocumentFragment();
-    for(const h of hits) {
-      fragment.append(document.createTextNode(node.data.slice(last,h.idx)));
-      const span=document.createElement('span');
-      span.className=wordClass; span.dataset.en=h.en; span.dataset.mi=h.mi;
-      span.lang='mi'; span.tabIndex=0; span.setAttribute('role','button');
-      span.setAttribute('aria-label',h.mi+' — tap to show English');
-      span.title=h.en; span.textContent=h.mi;
-      span.style.cssText='color:inherit;text-decoration:underline dotted #16865b 2px;text-underline-offset:3px;cursor:pointer;';
-      fragment.append(span); last=h.end;
+  function saveSettings(){write('reo-settings',{...state}).catch(()=>{status='Could not save settings';ui?.update();});}
+  async function get(url){
+    if(!url.startsWith(BASE))throw Error('Unexpected source');
+    let text;
+    if(typeof GM!=='undefined'&&typeof GM.xmlHttpRequest==='function'){
+      const r=await GM.xmlHttpRequest({url,method:'GET',timeout:12000,responseType:'text',anonymous:true});
+      if(r.status!==200)throw Error('HTTP '+r.status);
+      text=r.responseText??r.response;
+    }else{
+      const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+      if(!r.ok)throw Error('HTTP '+r.status);
+      text=await r.text();
     }
-    fragment.append(document.createTextNode(node.data.slice(last))); node.replaceWith(fragment);
+    if(typeof text!=='string'||text.length>MAX_BYTES)throw Error('Invalid response');
+    return text;
   }
-  function scan(root) {
+  async function refresh(force=false){
+    if(refreshing)return;
+    refreshing=true;
+    const cache=await read('reo-corpus-v2',null);
+    const lastAttempt=await read('reo-refresh-attempt',0);
+    if(!force&&((cache?.checkedAt&&Date.now()-cache.checkedAt<DAY)||Date.now()-lastAttempt<900000)){refreshing=false;return;}
+    try{await write('reo-refresh-attempt',Date.now());}catch{}status='Checking GitHub…';ui?.update();
+    try{
+      const updated=await loadRemote(get,bundle);
+      const changed=updated.manifest.version!==bundle.manifest.version;
+      bundle=updated;
+      await write('reo-corpus-v2',{bundle,checkedAt:Date.now()});
+      status='GitHub · '+bundle.manifest.version.slice(0,8);
+      if(changed){if(!bundle.manifest.tiers.includes(state.level))state.level=bundle.manifest.tiers[0];apply();}
+    }catch{status='Offline / update unavailable · using '+(bundle===bundled?'bundled':'cached')+' vocabulary';}
+    finally{refreshing=false;ui?.update();}
+  }
+  function eligible(node){
+    const p=node.parentElement;
+    if(!p||!p.closest('p,article li,main li,blockquote')||p.closest(exclude)||!node.data.trim()||node.data.length>30000)return false;
+    const lang=p.closest('[lang]')?.getAttribute('lang');
+    if(lang&&!/^en(?:-|$)/i.test(lang))return false;
+    const style=getComputedStyle(p);return style.display!=='none'&&style.visibility!=='hidden';
+  }
+  function render(span,h){
+    const mode=presentation(state.mode,progress[h.id]);span.replaceChildren();
+    span.style.cssText='color:inherit;cursor:pointer;'+(mode==='plain'?'':'text-decoration:underline dotted #16865b 1.5px;text-underline-offset:3px;');
+    const term=document.createElement('span');term.lang='mi';term.textContent=h.mi;
+    if(mode==='ruby'){
+      const ruby=document.createElement('ruby'),rt=document.createElement('rt');rt.lang='en';rt.textContent=h.en;rt.style.cssText='font-size:0.65em;color:inherit;opacity:.82';ruby.append(term,rt);span.append(ruby);
+    }else if(mode==='inline'){
+      span.append(term);const gloss=document.createElement('span');gloss.lang='en';gloss.textContent=' ('+h.en+')';gloss.style.cssText='font-size:.83em;opacity:.8';span.append(gloss);
+    }else span.append(term);
+    span.setAttribute('aria-label',h.mi+' — tap for English meaning');
+  }
+  function replace(node){
+    if(!active||!node.isConnected||!eligible(node))return;
+    const block=node.parentElement.closest('p,li,blockquote');
+    const hits=matches(node.data,matcher,block?.textContent===node.data);
+    if(!hits.length)return;
+    const frag=document.createDocumentFragment();let last=0;const spans=[];
+    for(const h of hits){
+      frag.append(document.createTextNode(node.data.slice(last,h.idx)));
+      const span=document.createElement('span');span.className=N;span.tabIndex=0;span.setAttribute('role','button');wordInfo.set(span,h);render(span,h);frag.append(span);spans.push(span);last=h.end;
+    }
+    frag.append(document.createTextNode(node.data.slice(last)));node.replaceWith(frag);
+    for(const span of spans)visibility?.observe(span);
+  }
+  function scan(root){
     if(!active||!root?.isConnected)return;
     if(root.nodeType===Node.TEXT_NODE){replace(root);return;}
     if(root.nodeType!==Node.ELEMENT_NODE||root.closest(exclude))return;
-    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
-    const nodes=[]; while(walker.nextNode())nodes.push(walker.currentNode);
-    for(const node of nodes)replace(node);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[];
+    while(walker.nextNode())nodes.push(walker.currentNode);
+    nodes.forEach(replace);
   }
-  function enqueue(node) {
-    if(!active)return;
-    if(node.nodeType===Node.ELEMENT_NODE && node.closest(exclude))return;
-    if(node.nodeType===Node.TEXT_NODE && node.parentElement?.closest(exclude))return;
-    queue.add(node);
-    if(!scheduled){scheduled=true;setTimeout(flush,150);}
-  }
-  function flush(){
-    scheduled=false;const batch=[...queue];queue.clear();
-    if(!active)return;
-    observer.disconnect();
-    try {for(const node of batch)scan(node);} finally {observe();}
-  }
-  function observe(){
-    observer.observe(document.body,{childList:true,subtree:true,characterData:true});
+  function observe(){observer.observe(document.body,{childList:true,subtree:true,characterData:true});}
+  function enqueue(node){
+    if(!active||node.parentElement?.closest(exclude)||(node.nodeType===Node.ELEMENT_NODE&&node.closest(exclude)))return;
+    queue.add(node);if(!scheduled){scheduled=true;setTimeout(()=>{scheduled=false;const list=[...queue];queue.clear();if(!active)return;observer.disconnect();try{list.forEach(scan);}finally{observe();}},160);}
   }
   function restore(){
-    const parents=new Set();
-    document.querySelectorAll('.'+wordClass).forEach(w=>{
-      parents.add(w.parentNode);w.replaceWith(document.createTextNode(w.dataset.en));
-    });
+    const parents=new Set();visibility?.disconnect();
+    for(const span of document.querySelectorAll('.'+N)){const h=wordInfo.get(span);if(!h)continue;parents.add(span.parentNode);span.replaceWith(document.createTextNode(h.en));}
     parents.forEach(p=>p?.normalize());
   }
-  function toggleWord(e){
-    const w=e.target.closest?.('.'+wordClass);
-    if(!w)return;
-    e.preventDefault();e.stopPropagation();
-    const english=w.lang==='mi';
-    w.textContent=english?w.dataset.en:w.dataset.mi;
-    w.lang=english?'en':'mi';
-    w.setAttribute('aria-label',w.textContent+' — tap to show '+(english?'Māori':'English'));
-  }
   function apply(){
-    observer.disconnect();queue.clear();restore();
-    active=!state.disabledHosts.includes(host);
-    matcher=makeMatcher(state.level);
+    observer.disconnect();queue.clear();restore();selected=null;
+    active=!state.disabledHosts.includes(host)&&!document.querySelector('input[type=password]');
+    matcher=makeMatcher(state.level,bundle,state.phrases);
     if(active){scan(document.body);observe();}
+    ui?.update();
+  }
+  function showWord(e){
+    const span=e.target.closest?.('.'+N),h=wordInfo.get(span);if(!h)return;
+    e.preventDefault();e.stopPropagation();selected=h;record(h.id,'reveal');ui?.open(true);ui?.update();
   }
   function controls(){
-    const el=document.createElement('div');el.id='reo-immersion-controls';
-    el.style.cssText='all:initial;position:fixed;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2147483647;';
+    const el=document.createElement('div');el.id='reo-immersion-controls';el.style.cssText='all:initial;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483647;';
     const root=el.attachShadow({mode:'closed'});
-    root.innerHTML='<style>*{box-sizing:border-box}button{font:600 14px system-ui;cursor:pointer;border:1px solid #bdcfc3;border-radius:10px;padding:9px 12px;background:#fff;color:#164b35}button[aria-pressed=true]{background:#164b35;color:white}.panel{font:15px system-ui;color:#172b22;background:#fff;border:1px solid #b5c9bb;border-radius:15px;padding:14px;width:235px;box-shadow:0 6px 24px #0003;margin-bottom:7px}.row{display:flex;gap:6px;margin-top:10px}small{display:block;color:#475e50;margin:9px 0;line-height:1.4}button.launch{float:right;border-radius:999px;background:#164b35;color:white;box-shadow:0 2px 8px #0003}</style><div class="panel" hidden><strong>Te reo immersion</strong><small>Choose how much vocabulary is active. Tap an underlined word to see English.</small><div class="row"><button id="l100">100</button><button id="l200">200</button></div><div class="row"><button id="site"></button></div><small id="scope"></small></div><button class="launch" aria-expanded="false">Te reo</button>';
-    const panel=root.querySelector('.panel'), launch=root.querySelector('.launch'), site=root.querySelector('#site');
+    root.innerHTML=`<style>*{box-sizing:border-box} [hidden]{display:none!important} .panel{font:15px system-ui;color:#14271e;background:#fff;border:1px solid #b5c9bb;border-radius:16px;padding:16px;width:min(310px,calc(100vw - 24px));max-height:70vh;overflow:auto;box-shadow:0 6px 24px #0003;margin-bottom:8px} button,select{font:600 14px system-ui;color:#164b35;background:#fff;border:1px solid #bdd0c2;border-radius:9px;padding:9px} button:active{background:#e2f0e5} .launch{float:right;background:#164b35;color:#fff;border-radius:999px;box-shadow:0 2px 8px #0003} .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} label{display:block;margin-top:10px;font-weight:600} select{width:100%;margin-top:4px} small{display:block;color:#53655a;margin-top:8px;line-height:1.4} .word{background:#eef7ee;border-radius:10px;padding:12px;margin-top:12px} .mi{font-size:21px;font-weight:700} .en{font-size:16px;margin-top:4px} a{color:#164b35}</style>
+    <div class="panel" hidden><strong>Te reo immersion</strong><small id="summary"></small>
+    <div class="word" hidden><div class="mi" lang="mi"></div><div class="en"></div><small id="note"></small><small id="level"></small><div class="row"><button id="known">I knew it</button><button id="practice">Practise more</button><button id="mastered">Mastered</button></div><small><a id="dict" href="https://maoridictionary.co.nz/" target="_blank" rel="noopener noreferrer">Dictionary</a></small></div>
+    <label for="tier">Vocabulary size</label><select id="tier"></select>
+    <label for="mode">Reading mode</label><select id="mode"><option value="adaptive">Adaptive</option><option value="replace">Māori only (tap for English)</option><option value="inline">Inline translation</option><option value="ruby">Translation above word</option></select>
+    <label><input type="checkbox" id="phrases"> Include complete phrases</label>
+    <label for="phrase-list">Browse phrases</label><select id="phrase-list"><option value="">Choose a phrase…</option></select>
+    <div class="row"><button id="site"></button><button id="refresh">Refresh vocabulary</button></div><small id="status"></small><small id="scope"></small></div><button class="launch" aria-expanded="false">Te reo</button>`;
+    const $=s=>root.querySelector(s),panel=$('.panel'),launch=$('.launch'),word=$('.word');
+    function open(yes){panel.hidden=!yes;launch.setAttribute('aria-expanded',String(yes));}
     function update(){
-      root.querySelector('#l100').setAttribute('aria-pressed',String(state.level===100));
-      root.querySelector('#l200').setAttribute('aria-pressed',String(state.level===200));
-      site.textContent=active?'Pause on this site':'Enable on this site';
-      root.querySelector('#scope').textContent=storageAvailable?'Your level is shared across sites.':'Your level is stored for this site.';
+      const tiers=bundle.manifest.tiers;
+      if([...$('#tier').options].map(o=>+o.value).join()!==tiers.join()){$('#tier').replaceChildren(...tiers.map(n=>{const o=document.createElement('option');o.value=n;o.textContent=n+' words';return o;}));}
+      $('#tier').value=String(state.level);$('#mode').value=state.mode;$('#phrases').checked=state.phrases;
+      const phraseList=$('#phrase-list');
+      if(phraseList.dataset.version!==bundle.manifest.version){phraseList.replaceChildren();const blank=document.createElement('option');blank.value='';blank.textContent='Choose a phrase…';phraseList.append(blank);for(const e of bundle.phrases.entries){const opt=document.createElement('option');opt.value=e.id;opt.textContent=e.english[0];phraseList.append(opt);}phraseList.dataset.version=bundle.manifest.version;}
+      phraseList.value=selected?.id?.startsWith('phrase-')?selected.id:'';
+      $('#site').textContent=state.disabledHosts.includes(host)?'Enable on this site':'Pause on this site';
+      $('#refresh').disabled=refreshing;$('#status').textContent=status;
+      $('#scope').textContent=persistent?'Progress stays on this device.':'Storage unavailable: progress lasts for this page only.';
+      const ids=new Set(bundle.vocabulary.entries.slice(0,state.level).map(e=>e.id));
+      if(state.phrases)bundle.phrases.entries.forEach(e=>ids.add(e.id));
+      const counts={new:0,learning:0,familiar:0,mastered:0};for(const id of ids)counts[progressStage(progress[id])]++;
+      $('#summary').textContent=counts.new+' new · '+counts.learning+' learning · '+counts.familiar+' familiar · '+counts.mastered+' mastered';
+      word.hidden=!selected;
+      if(selected){$('.mi').textContent=selected.mi;$('.en').textContent=selected.en;$('#note').textContent=selected.entry.usage_note||'';$('#level').textContent=progressStage(progress[selected.id]);$('#dict').href='https://maoridictionary.co.nz/search?keywords='+encodeURIComponent(selected.mi);}
     }
-    launch.onclick=()=>{panel.hidden=!panel.hidden;launch.setAttribute('aria-expanded',String(!panel.hidden));};
-    for(const level of [100,200])root.querySelector('#l'+level).onclick=async()=>{state.level=level;apply();update();await save();};
-    site.onclick=async()=>{
-      state.disabledHosts=active?[...new Set([...state.disabledHosts,host])]:state.disabledHosts.filter(h=>h!==host);
-      apply();update();await save();
-    };
-    document.body.append(el);update();
+    function reapply(){const old=selected;apply();selected=old;update();}
+    launch.onclick=()=>open(panel.hidden);
+    $('#tier').onchange=e=>{state.level=+e.target.value;saveSettings();apply();};
+    $('#mode').onchange=e=>{state.mode=e.target.value;saveSettings();apply();};
+    $('#phrases').onchange=e=>{state.phrases=e.target.checked;saveSettings();apply();};
+    $('#site').onclick=()=>{state.disabledHosts=state.disabledHosts.includes(host)?state.disabledHosts.filter(h=>h!==host):[...state.disabledHosts,host];saveSettings();apply();};
+    $('#refresh').onclick=()=>refresh(true);
+    $('#phrase-list').onchange=e=>{const phrase=bundle.phrases.entries.find(p=>p.id===e.target.value);if(phrase){selected={id:phrase.id,en:phrase.english[0],mi:phrase.maori,entry:phrase};record(phrase.id,'reveal');update();}};
+    for(const event of ['known','practice','mastered'])$('#'+event).onclick=()=>{if(selected){record(selected.id,event);reapply();}};
+    document.body.append(el);return {open,update};
   }
   (async()=>{
-    await load();
-    observer=new MutationObserver(records=>{
-      for(const record of records){
-        if(record.type==='characterData')enqueue(record.target);
-        else for(const node of record.addedNodes)enqueue(node);
-      }
-    });
-    apply();
-    document.addEventListener('click',toggleWord,true);
-    document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest?.('.'+wordClass))toggleWord(e);},true);
-    controls();
-  })();
+    state={...defaults,...await read('reo-settings',defaults)};
+    if(!MODES.includes(state.mode))state.mode='adaptive';
+    if(!Array.isArray(state.disabledHosts))state.disabledHosts=[];
+    progress=await read('reo-progress-v2',{});if(!progress||typeof progress!=='object')progress={};
+    const cache=await read('reo-corpus-v2',null);
+    try{if(cache?.bundle){bundle=validateBundle(cache.bundle);status='Cached · '+bundle.manifest.version.slice(0,8);}}catch{}
+    if(!bundle.manifest.tiers.includes(state.level))state.level=100;
+    observer=new MutationObserver(rs=>{for(const r of rs){if(r.type==='characterData')enqueue(r.target);else for(const n of r.addedNodes)enqueue(n);}});
+    if(typeof IntersectionObserver!=='undefined')visibility=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){const h=wordInfo.get(e.target);visibility.unobserve(e.target);if(h&&!seen.has(h.id)){seen.add(h.id);record(h.id,'seen');}}},{threshold:.5});
+    ui=controls();apply();ui.update();
+    document.addEventListener('click',showWord,true);
+    document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest?.('.'+N))showWord(e);},true);
+    if(active)refresh();
+  })().catch(e=>console.warn('Te reo immersion could not initialize',e));
 })();
