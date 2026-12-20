@@ -1,0 +1,382 @@
+[
+  {
+    "id": "phrase-good-morning",
+    "maori": "mōrena",
+    "english": [
+      "good morning"
+    ],
+    "type": "phrase",
+    "category": "conversation",
+    "rank": 1,
+    "frequency_rank": null,
+    "ambiguity": "context-dependent",
+    "exclude_phrases": [],
+    "exclude_pattern": null,
+    "requires_noun_context": false,
+    "form_overrides": {},
+    "source": "original-phrase-seed",
+    "review_status": "provisional",
+    "match_policy": "exact-sentence"
+  },
+  {
+    "id": "phrase-good-night",
+    "maori": "pō mārie",
+    "english": [
+      "good night"
+    ],
+    "type": "phrase",
+    "category": "conversation",
+    "rank": 2,
+    "frequency_rank": null,
+    "ambiguity": "context-dependent",
+    "exclude_phrases": [],
+    "exclude_pattern": null,
+    "requires_noun_context": false,
+    "form_overrides": {},
+    "source": "original-phrase-seed",
+    "review_status": "provisional",
+    "match_policy": "exact-sentence"
+  },
+  {
+    "id": "phrase-thank-you",
+    "maori": "kia ora",
+    "english": [
+      "thank you"
+    ],
+    "type": "phrase",
+    "category": "conversation",
+    "rank": 3,
+    "frequency_rank": null,
+    "ambiguity": "context-dependent",
+    "exclude_phrases": [],
+    "exclude_pattern": null,
+    "requires_noun_context": false,
+    "form_overrides": {},
+    "source": "original-phrase-seed",
+    "review_status": "provisional",
+    "match_policy": "exact-sentence"
+  },
+  {
+    "id": "phrase-see-you-later",
+    "maori": "ka kite anō",
+    "english": [
+      "see you later"
+    ],
+    "type": "phrase",
+    "category": "conversation",
+    "rank": 4,
+    "frequency_rank": null,
+    "ambiguity": "context-dependent",
+    "exclude_phrases": [],
+    "exclude_pattern": null,
+    "requires_noun_context": false,
+    "form_overrides": {},
+    "source": "original-phrase-seed",
+    "review_status": "provisional",
+    "match_policy": "exact-sentence"
+  },
+  {
+    "id": "phrase-come-here",
+    "maori": "haere mai",
+    "english": [
+      "come here"
+    ],
+    "type": "phrase",
+    "category": "conversation",
+    "rank": 5,
+    "frequency_rank": null,
+    "ambiguity": "context-dependent",
+    "exclude_phrases": [],
+    "exclude_pattern": null,
+    "requires_noun_context": false,
+    "form_overrides": {},
+    "source": "original-phrase-seed",
+    "review_status": "provisional",
+    "match_policy": "exact-sentence"
+  },
+  {
+    "id": "phrase-go-away",
+    "maori": "haere atu",
+    "english": [
+      "go away"
+    ],
+    "type": "phrase",
+    "category": "conversation",
+    "rank": 6,
+    "frequency_rank": null,
+    "ambiguity": "context-dependent",
+    "exclude_phrases": [],
+    "exclude_pattern": null,
+    "requires_noun_context": false,
+    "form_overrides": {},
+    "source": "original-phrase-seed",
+    "review_status": "provisional",
+    "match_policy": "exact-sentence"
+  },
+  {
+    "id": "phrase-sit-down",
+    "maori": "e noho",
+    "english": [
+      "sit down"
+    ],
+    "type": "phrase",
+    "category": "conversation",
+    "rank": 7,
+    "frequency_rank": null,
+    "ambiguity": "context-dependent",
+    "exclude_phrases": [],
+    "exclude_pattern": null,
+    "requires_noun_context": false,
+    "form_overrides": {},
+    "source": "original-phrase-seed",
+    "review_status": "provisional",
+    "match_policy": "exact-sentence"
+  },
+  {
+    "id": "phrase-stand-up",
+    "maori": "e tū",
+    "english": [
+      "stand up"
+    ],
+    "type": "phrase",
+    "category": "conversation",
+    "rank": 8,
+    "frequency_rank": null,
+    "ambiguity": "context-dependent",
+    "exclude_phrases": [],
+    "exclude_pattern": null,
+    "requires_noun_context": false,
+    "form_overrides": {},
+    "source": "original-phrase-seed",
+    "review_status": "provisional",
+    "match_policy": "exact-sentence"
+  },
+  {
+    "id": "phrase-be-strong",
+    "maori": "kia kaha",
+    "english": [
+      "be strong"
+    ],
+    "type": "phrase",
+    "category": "conversation",
+    "rank": 9,
+    "frequency_rank": null,
+    "ambiguity": "context-dependent",
+    "exclude_phrases": [],
+    "exclude_pattern": null,
+    "requires_noun_context": false,
+    "form_overrides": {},
+    "source": "original-phrase-seed",
+    "review_status": "provisional",
+    "match_policy": "exact-sentence"
+  },
+  {
+    "id": "phrase-well-done",
+    "maori": "ka pai",
+    "english": [
+      "well done"
+    ],
+    "type": "phrase",
+    "category": "conversation",
+    "rank": 10,
+    "frequency_rank": null,
+    "ambiguity": "context-dependent",
+    "exclude_phrases": [],
+    "exclude_pattern": null,
+    "requires_noun_context": false,
+    "form_overrides": {},
+    "source": "original-phrase-seed",
+    "review_status": "provisional",
+    "match_policy": "exact-sentence"
+  },
+  {
+    "id": "phrase-what-is-your-name",
+    "maori": "ko wai tō ingoa",
+    "english": [
+      "what is your name"
+    ],
+    "type": "phrase",
+    "category": "conversation",
+    "rank": 11,
+    "frequency_rank": null,
+    "ambiguity": "context-dependent",
+    "exclude_phrases": [],
+    "exclude_pattern": null,
+    "requires_noun_context": false,
+    "form_overrides": {},
+    "source": "original-phrase-seed",
+    "review_status": "provisional",
+    "match_policy": "exact-sentence"
+  },
+  {
+    "id": "phrase-my-name-is",
+    "maori": "ko tōku ingoa ko",
+    "english": [
+      "my name is"
+    ],
+    "type": "phrase",
+    "category": "conversation",
+    "rank": 12,
+    "frequency_rank": null,
+    "ambiguity": "context-dependent",
+    "exclude_phrases": [],
+    "exclude_pattern": null,
+    "requires_noun_context": false,
+    "form_overrides": {},
+    "source": "original-phrase-seed",
+    "review_status": "provisional",
+    "match_policy": "manual-only"
+  },
+  {
+    "id": "phrase-how-are-you",
+    "maori": "kei te pēhea koe",
+    "english": [
+      "how are you"
+    ],
+    "type": "phrase",
+    "category": "conversation",
+    "rank": 13,
+    "frequency_rank": null,
+    "ambiguity": "context-dependent",
+    "exclude_phrases": [],
+    "exclude_pattern": null,
+    "requires_noun_context": false,
+    "form_overrides": {},
+    "source": "original-phrase-seed",
+    "review_status": "provisional",
+    "match_policy": "exact-sentence"
+  },
+  {
+    "id": "phrase-i-am-well",
+    "maori": "kei te pai ahau",
+    "english": [
+      "i am well"
+    ],
+    "type": "phrase",
+    "category": "conversation",
+    "rank": 14,
+    "frequency_rank": null,
+    "ambiguity": "context-dependent",
+    "exclude_phrases": [],
+    "exclude_pattern": null,
+    "requires_noun_context": false,
+    "form_overrides": {},
+    "source": "original-phrase-seed",
+    "review_status": "provisional",
+    "match_policy": "exact-sentence"
+  },
+  {
+    "id": "phrase-i-am-hungry",
+    "maori": "kei te hiakai ahau",
+    "english": [
+      "i am hungry"
+    ],
+    "type": "phrase",
+    "category": "conversation",
+    "rank": 15,
+    "frequency_rank": null,
+    "ambiguity": "context-dependent",
+    "exclude_phrases": [],
+    "exclude_pattern": null,
+    "requires_noun_context": false,
+    "form_overrides": {},
+    "source": "original-phrase-seed",
+    "review_status": "provisional",
+    "match_policy": "exact-sentence"
+  },
+  {
+    "id": "phrase-i-am-thirsty",
+    "maori": "kei te matewai ahau",
+    "english": [
+      "i am thirsty"
+    ],
+    "type": "phrase",
+    "category": "conversation",
+    "rank": 16,
+    "frequency_rank": null,
+    "ambiguity": "context-dependent",
+    "exclude_phrases": [],
+    "exclude_pattern": null,
+    "requires_noun_context": false,
+    "form_overrides": {},
+    "source": "original-phrase-seed",
+    "review_status": "provisional",
+    "match_policy": "exact-sentence"
+  },
+  {
+    "id": "phrase-i-am-tired",
+    "maori": "kei te ngenge ahau",
+    "english": [
+      "i am tired"
+    ],
+    "type": "phrase",
+    "category": "conversation",
+    "rank": 17,
+    "frequency_rank": null,
+    "ambiguity": "context-dependent",
+    "exclude_phrases": [],
+    "exclude_pattern": null,
+    "requires_noun_context": false,
+    "form_overrides": {},
+    "source": "original-phrase-seed",
+    "review_status": "provisional",
+    "match_policy": "exact-sentence"
+  },
+  {
+    "id": "phrase-where-are-you",
+    "maori": "kei hea koe",
+    "english": [
+      "where are you"
+    ],
+    "type": "phrase",
+    "category": "conversation",
+    "rank": 18,
+    "frequency_rank": null,
+    "ambiguity": "context-dependent",
+    "exclude_phrases": [],
+    "exclude_pattern": null,
+    "requires_noun_context": false,
+    "form_overrides": {},
+    "source": "original-phrase-seed",
+    "review_status": "provisional",
+    "match_policy": "exact-sentence"
+  },
+  {
+    "id": "phrase-i-am-going",
+    "maori": "kei te haere ahau",
+    "english": [
+      "i am going"
+    ],
+    "type": "phrase",
+    "category": "conversation",
+    "rank": 19,
+    "frequency_rank": null,
+    "ambiguity": "context-dependent",
+    "exclude_phrases": [],
+    "exclude_pattern": null,
+    "requires_noun_context": false,
+    "form_overrides": {},
+    "source": "original-phrase-seed",
+    "review_status": "provisional",
+    "match_policy": "exact-sentence"
+  },
+  {
+    "id": "phrase-i-love-you",
+    "maori": "e aroha ana ahau ki a koe",
+    "english": [
+      "i love you"
+    ],
+    "type": "phrase",
+    "category": "conversation",
+    "rank": 20,
+    "frequency_rank": null,
+    "ambiguity": "context-dependent",
+    "exclude_phrases": [],
+    "exclude_pattern": null,
+    "requires_noun_context": false,
+    "form_overrides": {},
+    "source": "original-phrase-seed",
+    "review_status": "provisional",
+    "match_policy": "exact-sentence"
+  }
+]
