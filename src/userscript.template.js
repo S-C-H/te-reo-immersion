@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Te Reo Immersion
 // @namespace    sam.local.te-reo
-// @version      2.0.0
+// @version      2.0.1
 // @description  Adaptive te reo vocabulary and phrase practice for everyday reading.
 // @match        https://*/*
 // @match        http://*/*
@@ -238,16 +238,16 @@
   function controls(){
     const el=document.createElement('div');el.id='reo-immersion-controls';el.style.cssText='all:initial;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483647;';
     const root=el.attachShadow({mode:'closed'});
-    root.innerHTML=`<style>*{box-sizing:border-box} [hidden]{display:none!important} .panel{font:15px system-ui;color:#14271e;background:#fff;border:1px solid #b5c9bb;border-radius:16px;padding:16px;width:min(310px,calc(100vw - 24px));max-height:70vh;overflow:auto;box-shadow:0 6px 24px #0003;margin-bottom:8px} button,select{font:600 14px system-ui;color:#164b35;background:#fff;border:1px solid #bdd0c2;border-radius:9px;padding:9px} button:active{background:#e2f0e5} .launch{float:right;background:#164b35;color:#fff;border-radius:999px;box-shadow:0 2px 8px #0003} .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} label{display:block;margin-top:10px;font-weight:600} select{width:100%;margin-top:4px} small{display:block;color:#53655a;margin-top:8px;line-height:1.4} .word{background:#eef7ee;border-radius:10px;padding:12px;margin-top:12px} .mi{font-size:21px;font-weight:700} .en{font-size:16px;margin-top:4px} a{color:#164b35}</style>
+    root.innerHTML=`<style>*{box-sizing:border-box} [hidden]{display:none!important} .panel{font:15px system-ui;color:#14271e;background:#fff;border:1px solid #b5c9bb;border-radius:16px;padding:16px;width:min(310px,calc(100vw - 24px));max-height:70vh;overflow:auto;box-shadow:0 6px 24px #0003;margin-bottom:8px} button,select{font:600 14px system-ui;color:#164b35;background:#fff;border:1px solid #bdd0c2;border-radius:9px;padding:9px} button:active{background:#e2f0e5} .launcher{display:flex;justify-content:flex-end;gap:4px}.dismiss{background:#fff;color:#164b35;border-radius:999px;min-width:36px;box-shadow:0 2px 8px #0003}.launch{background:#164b35;color:#fff;border-radius:999px;box-shadow:0 2px 8px #0003} .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} label{display:block;margin-top:10px;font-weight:600} select{width:100%;margin-top:4px} small{display:block;color:#53655a;margin-top:8px;line-height:1.4} .word{background:#eef7ee;border-radius:10px;padding:12px;margin-top:12px} .mi{font-size:21px;font-weight:700} .en{font-size:16px;margin-top:4px} a{color:#164b35}</style>
     <div class="panel" hidden><strong>Te reo immersion</strong><small id="summary"></small>
     <div class="word" hidden><div class="mi" lang="mi"></div><div class="en"></div><small id="note"></small><small id="level"></small><div class="row"><button id="known">I knew it</button><button id="practice">Practise more</button><button id="mastered">Mastered</button></div><small><a id="dict" href="https://maoridictionary.co.nz/" target="_blank" rel="noopener noreferrer">Dictionary</a></small></div>
     <label for="tier">Vocabulary size</label><select id="tier"></select>
     <label for="mode">Reading mode</label><select id="mode"><option value="adaptive">Adaptive</option><option value="replace">Māori only (tap for English)</option><option value="inline">Inline translation</option><option value="ruby">Translation above word</option></select>
     <label><input type="checkbox" id="phrases"> Include complete phrases</label>
     <label for="phrase-list">Browse phrases</label><select id="phrase-list"><option value="">Choose a phrase…</option></select>
-    <div class="row"><button id="site"></button><button id="refresh">Refresh vocabulary</button></div><small id="status"></small><small id="scope"></small></div><button class="launch" aria-expanded="false">Te reo</button>`;
+    <div class="row"><button id="site"></button><button id="refresh">Refresh vocabulary</button></div><small id="status"></small><small id="scope"></small></div><div class="launcher"><button class="launch" aria-expanded="false">Te reo</button><button class="dismiss" aria-label="Hide Te reo button for this page" title="Hide for this page">×</button></div>`;
     const $=s=>root.querySelector(s),panel=$('.panel'),launch=$('.launch'),word=$('.word');
-    function open(yes){panel.hidden=!yes;launch.setAttribute('aria-expanded',String(yes));}
+    function open(yes){if(yes) $('.launcher').hidden=false;panel.hidden=!yes;launch.setAttribute('aria-expanded',String(yes));}
     function update(){
       const tiers=bundle.manifest.tiers;
       if([...$('#tier').options].map(o=>+o.value).join()!==tiers.join()){$('#tier').replaceChildren(...tiers.map(n=>{const o=document.createElement('option');o.value=n;o.textContent=n+' words';return o;}));}
@@ -267,6 +267,7 @@
     }
     function reapply(){const old=selected;apply();selected=old;update();}
     launch.onclick=()=>open(panel.hidden);
+    $('.dismiss').onclick=()=>{open(false);$('.launcher').hidden=true;};
     $('#tier').onchange=e=>{state.level=+e.target.value;saveSettings();apply();};
     $('#mode').onchange=e=>{state.mode=e.target.value;saveSettings();apply();};
     $('#phrases').onchange=e=>{state.phrases=e.target.checked;saveSettings();apply();};
