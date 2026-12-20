@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Te Reo Immersion
 // @namespace    sam.local.te-reo
-// @version      2.0.1
+// @version      2.1.0
 // @description  Adaptive te reo vocabulary and phrase practice for everyday reading.
 // @match        https://*/*
 // @match        http://*/*
@@ -19,7 +19,6 @@
   const bundled = /* FALLBACK_DATA */ null;
   const BASE = 'https://raw.githubusercontent.com/S-C-H/te-reo-immersion/main/data/';
   const DAY=86400000, LIMIT=3000, MAX_BYTES=6000000;
-  const MODES=['adaptive','replace','inline','ruby'];
   const N='reo-immersion-word';
   const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
   const validText=s=>typeof s==='string' && s.length>0 && s.length<=250 && !/[\u0000-\u001f<>]/.test(s);
@@ -82,26 +81,36 @@
     return results.sort((a,b)=>a.idx-b.idx);
   }
   function capitalize(mi,en){return /^[A-Z]/.test(en)?mi[0].toLocaleUpperCase('mi')+mi.slice(1):mi;}
-  function progressStage(p={}){
+  function progressStage(p={},today=localDate()){
     if(p.mastered)return 'mastered';
-    if((p.correctDays?.length||0)>=3)return 'familiar';
+    const cleanDays=(p.seenDays||[]).filter(d=>d<today&&(!p.lastRevealDay||d>p.lastRevealDay));
+    if(new Set([...(p.correctDays||[]),...cleanDays]).size>=3)return 'familiar';
     if(p.exposures>=2||p.correctDays?.length)return 'learning';
     return 'new';
   }
   function updateProgress(p={},event,day){
     const next={exposures:0,reveals:0,correctDays:[],mastered:false,...p};
     next.correctDays=[...new Set(next.correctDays||[])];
-    if(event==='seen')next.exposures++;
-    if(event==='reveal')next.reveals++;
+    next.seenDays=[...new Set(next.seenDays||[])];
+    if(event==='seen'){next.exposures++;if(!next.seenDays.includes(day))next.seenDays.push(day);next.seenDays=next.seenDays.sort().slice(-30);}
+    if(event==='reveal'){next.reveals++;next.lastRevealDay=day;next.correctDays=[];next.mastered=false;}
     if(event==='known'&&!next.correctDays.includes(day))next.correctDays.push(day);
-    if(event==='practice'){next.correctDays=[];next.mastered=false;}
+    if(event==='practice'){next.correctDays=[];next.mastered=false;next.lastRevealDay=day;}
     if(event==='mastered')next.mastered=true;
     return next;
   }
+  function localDate(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
   function presentation(mode,p){
-    if(mode!=='adaptive')return mode;
-    const stage=progressStage(p);
-    return stage==='new'?'ruby':stage==='mastered'?'plain':'replace';
+    return progressStage(p)==='mastered'?'plain':'replace';
+  }
+  function tierProgress(level,b,progress,today=localDate()){
+    const tiers=b.manifest.tiers,index=tiers.indexOf(level);
+    const entries=b.vocabulary.entries.slice(tiers[index-1]||0,level);
+    const encountered=entries.filter(e=>{const p=progress[e.id];return p&&(p.exposures>0||p.reveals>0||p.correctDays?.length||p.mastered);});
+    const familiar=encountered.filter(e=>['familiar','mastered'].includes(progressStage(progress[e.id],today))).length;
+    const coverage=Math.ceil(entries.length*.6);
+    const ready=encountered.length>=coverage&&familiar>=Math.ceil(encountered.length*.8);
+    return {encountered:encountered.length,familiar,coverage,next:tiers[index+1]||null,ready};
   }
   async function sha256(text){
     if(!globalThis.crypto?.subtle)throw Error('Secure crypto unavailable');
@@ -123,11 +132,11 @@
     return validateBundle(bundle);
   }
   if(typeof document==='undefined'){
-    if(typeof module!=='undefined')module.exports={vocab:bundled.vocabulary.entries,makeMatcher,matches,validateBundle,progressStage,updateProgress,presentation,loadRemote,bundled};
+    if(typeof module!=='undefined')module.exports={vocab:bundled.vocabulary.entries,makeMatcher,matches,validateBundle,progressStage,updateProgress,presentation,tierProgress,loadRemote,bundled};
     return;
   }
   if(window.top!==window.self||!document.body||document.getElementById('reo-immersion-controls'))return;
-  const defaults={level:100,mode:'adaptive',phrases:true,disabledHosts:[]};
+  const defaults={level:100,autoLevel:true,phrases:true,disabledHosts:[]};
   const exclude='a,button,input,textarea,select,label,form,pre,code,kbd,script,style,svg,math,[contenteditable]:not([contenteditable="false"]),[role="button"],[role="textbox"],[role="navigation"],[aria-hidden="true"],[translate="no"],[lang^="mi"],.'+N+',#reo-immersion-controls';
   let state={...defaults}, bundle=bundled, progress={}, active=false, matcher, observer, visibility, ui, selected;
   let queue=new Set(),seen=new Set(), scheduled=false, saveChain=Promise.resolve(), refreshing=false, status='Bundled vocabulary';
@@ -135,12 +144,12 @@
   const persistent=typeof GM!=='undefined'&&typeof GM.getValue==='function'&&typeof GM.setValue==='function';
   const read=async(k,d)=>{try{return persistent?await GM.getValue(k,d):d;}catch{return d;}};
   const write=async(k,v)=>{if(persistent)await GM.setValue(k,v);};
-  const localDay=()=>new Date().toLocaleDateString('en-CA');
+  const localDay=localDate;
   function record(id,event){
-    progress[id]=updateProgress(progress[id],event,localDay());
+    const day=localDay();progress[id]=updateProgress(progress[id],event,day);
     if(event!=='seen')ui?.update();
     // Serialize updates and merge the latest per-item value to avoid losing other tabs' progress.
-    saveChain=saveChain.then(async()=>{const all=await read('reo-progress-v2',{});all[id]=updateProgress(all[id],event,localDay());await write('reo-progress-v2',all);}).catch(()=>{status='Local storage unavailable';ui?.update();});
+    saveChain=saveChain.then(async()=>{const all=await read('reo-progress-v2',{});all[id]=updateProgress(all[id],event,day);await write('reo-progress-v2',all);}).catch(()=>{status='Local storage unavailable';ui?.update();});
   }
   function saveSettings(){write('reo-settings',{...state}).catch(()=>{status='Could not save settings';ui?.update();});}
   async function get(url){
@@ -158,6 +167,12 @@
     if(typeof text!=='string'||text.length>MAX_BYTES)throw Error('Invalid response');
     return text;
   }
+  function maybeLevelUp(){
+    if(!state.autoLevel)return false;
+    const result=tierProgress(state.level,bundle,progress);
+    if(!result.ready||!result.next)return false;
+    state.level=result.next;saveSettings();return true;
+  }
   async function refresh(force=false){
     if(refreshing)return;
     refreshing=true;
@@ -171,7 +186,7 @@
       bundle=updated;
       await write('reo-corpus-v2',{bundle,checkedAt:Date.now()});
       status='GitHub · '+bundle.manifest.version.slice(0,8);
-      if(changed){if(!bundle.manifest.tiers.includes(state.level))state.level=bundle.manifest.tiers[0];apply();}
+      if(changed){if(!bundle.manifest.tiers.includes(state.level))state.level=bundle.manifest.tiers[0];maybeLevelUp();apply();}
     }catch{status='Offline / update unavailable · using '+(bundle===bundled?'bundled':'cached')+' vocabulary';}
     finally{refreshing=false;ui?.update();}
   }
@@ -183,14 +198,10 @@
     const style=getComputedStyle(p);return style.display!=='none'&&style.visibility!=='hidden';
   }
   function render(span,h){
-    const mode=presentation(state.mode,progress[h.id]);span.replaceChildren();
+    const mode=presentation('adaptive',progress[h.id]);span.replaceChildren();
     span.style.cssText='color:inherit;cursor:pointer;'+(mode==='plain'?'':'text-decoration:underline dotted #16865b 1.5px;text-underline-offset:3px;');
     const term=document.createElement('span');term.lang='mi';term.textContent=h.mi;
-    if(mode==='ruby'){
-      const ruby=document.createElement('ruby'),rt=document.createElement('rt');rt.lang='en';rt.textContent=h.en;rt.style.cssText='font-size:0.65em;color:inherit;opacity:.82';ruby.append(term,rt);span.append(ruby);
-    }else if(mode==='inline'){
-      span.append(term);const gloss=document.createElement('span');gloss.lang='en';gloss.textContent=' ('+h.en+')';gloss.style.cssText='font-size:.83em;opacity:.8';span.append(gloss);
-    }else span.append(term);
+    span.append(term);
     span.setAttribute('aria-label',h.mi+' — tap for English meaning');
   }
   function replace(node){
@@ -242,7 +253,7 @@
     <div class="panel" hidden><strong>Te reo immersion</strong><small id="summary"></small>
     <div class="word" hidden><div class="mi" lang="mi"></div><div class="en"></div><small id="note"></small><small id="level"></small><div class="row"><button id="known">I knew it</button><button id="practice">Practise more</button><button id="mastered">Mastered</button></div><small><a id="dict" href="https://maoridictionary.co.nz/" target="_blank" rel="noopener noreferrer">Dictionary</a></small></div>
     <label for="tier">Vocabulary size</label><select id="tier"></select>
-    <label for="mode">Reading mode</label><select id="mode"><option value="adaptive">Adaptive</option><option value="replace">Māori only (tap for English)</option><option value="inline">Inline translation</option><option value="ruby">Translation above word</option></select>
+    <label><input type="checkbox" id="auto-level"> Automatically level up</label><small id="tier-progress"></small>
     <label><input type="checkbox" id="phrases"> Include complete phrases</label>
     <label for="phrase-list">Browse phrases</label><select id="phrase-list"><option value="">Choose a phrase…</option></select>
     <div class="row"><button id="site"></button><button id="refresh">Refresh vocabulary</button></div><small id="status"></small><small id="scope"></small></div><div class="launcher"><button class="launch" aria-expanded="false">Te reo</button><button class="dismiss" aria-label="Hide Te reo button for this page" title="Hide for this page">×</button></div>`;
@@ -251,7 +262,9 @@
     function update(){
       const tiers=bundle.manifest.tiers;
       if([...$('#tier').options].map(o=>+o.value).join()!==tiers.join()){$('#tier').replaceChildren(...tiers.map(n=>{const o=document.createElement('option');o.value=n;o.textContent=n+' words';return o;}));}
-      $('#tier').value=String(state.level);$('#mode').value=state.mode;$('#phrases').checked=state.phrases;
+      $('#tier').value=String(state.level);$('#auto-level').checked=state.autoLevel;$('#phrases').checked=state.phrases;
+      const tp=tierProgress(state.level,bundle,progress);
+      $('#tier-progress').textContent=tp.next?tp.familiar+' of '+tp.encountered+' encountered words familiar · next level '+tp.next+' (at least '+tp.coverage+' encountered, 80% familiar)':'Highest available vocabulary tier';
       const phraseList=$('#phrase-list');
       if(phraseList.dataset.version!==bundle.manifest.version){phraseList.replaceChildren();const blank=document.createElement('option');blank.value='';blank.textContent='Choose a phrase…';phraseList.append(blank);for(const e of bundle.phrases.entries){const opt=document.createElement('option');opt.value=e.id;opt.textContent=e.english[0];phraseList.append(opt);}phraseList.dataset.version=bundle.manifest.version;}
       phraseList.value=selected?.id?.startsWith('phrase-')?selected.id:'';
@@ -268,8 +281,8 @@
     function reapply(){const old=selected;apply();selected=old;update();}
     launch.onclick=()=>open(panel.hidden);
     $('.dismiss').onclick=()=>{open(false);$('.launcher').hidden=true;};
-    $('#tier').onchange=e=>{state.level=+e.target.value;saveSettings();apply();};
-    $('#mode').onchange=e=>{state.mode=e.target.value;saveSettings();apply();};
+    $('#tier').onchange=e=>{state.level=+e.target.value;state.autoLevel=false;saveSettings();apply();};
+    $('#auto-level').onchange=e=>{state.autoLevel=e.target.checked;saveSettings();if(maybeLevelUp())apply();else update();};
     $('#phrases').onchange=e=>{state.phrases=e.target.checked;saveSettings();apply();};
     $('#site').onclick=()=>{state.disabledHosts=state.disabledHosts.includes(host)?state.disabledHosts.filter(h=>h!==host):[...state.disabledHosts,host];saveSettings();apply();};
     $('#refresh').onclick=()=>refresh(true);
@@ -279,14 +292,15 @@
   }
   (async()=>{
     state={...defaults,...await read('reo-settings',defaults)};
-    if(!MODES.includes(state.mode))state.mode='adaptive';
+    delete state.mode;if(typeof state.autoLevel!=='boolean')state.autoLevel=true;
     if(!Array.isArray(state.disabledHosts))state.disabledHosts=[];
     progress=await read('reo-progress-v2',{});if(!progress||typeof progress!=='object')progress={};
     const cache=await read('reo-corpus-v2',null);
     try{if(cache?.bundle){bundle=validateBundle(cache.bundle);status='Cached · '+bundle.manifest.version.slice(0,8);}}catch{}
     if(!bundle.manifest.tiers.includes(state.level))state.level=100;
+    maybeLevelUp();
     observer=new MutationObserver(rs=>{for(const r of rs){if(r.type==='characterData')enqueue(r.target);else for(const n of r.addedNodes)enqueue(n);}});
-    if(typeof IntersectionObserver!=='undefined')visibility=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){const h=wordInfo.get(e.target);visibility.unobserve(e.target);if(h&&!seen.has(h.id)){seen.add(h.id);record(h.id,'seen');}}},{threshold:.5});
+    if(typeof IntersectionObserver!=='undefined')visibility=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){const h=wordInfo.get(e.target);visibility.unobserve(e.target);if(h&&!seen.has(h.id+':'+localDay())){seen.add(h.id+':'+localDay());record(h.id,'seen');}}},{threshold:.5});
     ui=controls();apply();ui.update();
     document.addEventListener('click',showWord,true);
     document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest?.('.'+N))showWord(e);},true);
