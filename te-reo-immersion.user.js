@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Te Reo Immersion
 // @namespace    sam.local.te-reo
-// @version      2.1.0
+// @version      2.1.1
 // @description  Adaptive te reo vocabulary and phrase practice for everyday reading.
 // @match        https://*/*
 // @match        http://*/*
@@ -131,14 +131,20 @@
     }
     return validateBundle(bundle);
   }
+  function toggleReveal(previous,span,wordInfo,render,record){
+    const h=wordInfo.get(span);if(!h)return previous;
+    if(previous?.isConnected){const old=wordInfo.get(previous);if(old)render(previous,old,false);}
+    if(previous===span)return null;
+    record(h.id,'reveal');render(span,h,true);return span;
+  }
   if(typeof document==='undefined'){
-    if(typeof module!=='undefined')module.exports={vocab:bundled.vocabulary.entries,makeMatcher,matches,validateBundle,progressStage,updateProgress,presentation,tierProgress,loadRemote,bundled};
+    if(typeof module!=='undefined')module.exports={vocab:bundled.vocabulary.entries,makeMatcher,matches,validateBundle,progressStage,updateProgress,presentation,tierProgress,toggleReveal,loadRemote,bundled};
     return;
   }
   if(window.top!==window.self||!document.body||document.getElementById('reo-immersion-controls'))return;
   const defaults={level:100,autoLevel:true,phrases:true,disabledHosts:[]};
   const exclude='a,button,input,textarea,select,label,form,pre,code,kbd,script,style,svg,math,[contenteditable]:not([contenteditable="false"]),[role="button"],[role="textbox"],[role="navigation"],[aria-hidden="true"],[translate="no"],[lang^="mi"],.'+N+',#reo-immersion-controls';
-  let state={...defaults}, bundle=bundled, progress={}, active=false, matcher, observer, visibility, ui, selected;
+  let state={...defaults}, bundle=bundled, progress={}, active=false, matcher, observer, visibility, ui, selected, revealed;
   let queue=new Set(),seen=new Set(), scheduled=false, saveChain=Promise.resolve(), refreshing=false, status='Bundled vocabulary';
   const wordInfo=new WeakMap(), host=location.hostname;
   const persistent=typeof GM!=='undefined'&&typeof GM.getValue==='function'&&typeof GM.setValue==='function';
@@ -197,12 +203,12 @@
     if(lang&&!/^en(?:-|$)/i.test(lang))return false;
     const style=getComputedStyle(p);return style.display!=='none'&&style.visibility!=='hidden';
   }
-  function render(span,h){
-    const mode=presentation('adaptive',progress[h.id]);span.replaceChildren();
-    span.style.cssText='color:inherit;cursor:pointer;'+(mode==='plain'?'':'text-decoration:underline dotted #16865b 1.5px;text-underline-offset:3px;');
-    const term=document.createElement('span');term.lang='mi';term.textContent=h.mi;
-    span.append(term);
-    span.setAttribute('aria-label',h.mi+' — tap for English meaning');
+  function render(span,h,english=false){
+    const mode=presentation('adaptive',progress[h.id]);
+    span.style.cssText='color:inherit;cursor:pointer;'+(english||mode!=='plain'?'text-decoration:underline dotted #16865b 1.5px;text-underline-offset:3px;':'');
+    span.lang=english?'en':'mi';span.textContent=english?h.en:h.mi;
+    span.setAttribute('aria-pressed',String(english));
+    span.setAttribute('aria-label',english?h.en+' — tap for Māori':h.mi+' — tap for English meaning');
   }
   function replace(node){
     if(!active||!node.isConnected||!eligible(node))return;
@@ -236,7 +242,7 @@
     parents.forEach(p=>p?.normalize());
   }
   function apply(){
-    observer.disconnect();queue.clear();restore();selected=null;
+    observer.disconnect();queue.clear();restore();selected=null;revealed=null;
     active=!state.disabledHosts.includes(host)&&!document.querySelector('input[type=password]');
     matcher=makeMatcher(state.level,bundle,state.phrases);
     if(active){scan(document.body);observe();}
@@ -244,21 +250,22 @@
   }
   function showWord(e){
     const span=e.target.closest?.('.'+N),h=wordInfo.get(span);if(!h)return;
-    e.preventDefault();e.stopPropagation();selected=h;record(h.id,'reveal');ui?.open(true);ui?.update();
+    e.preventDefault();e.stopPropagation();
+    revealed=toggleReveal(revealed,span,wordInfo,render,record);
   }
   function controls(){
     const el=document.createElement('div');el.id='reo-immersion-controls';el.style.cssText='all:initial;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483647;';
     const root=el.attachShadow({mode:'closed'});
-    root.innerHTML=`<style>*{box-sizing:border-box} [hidden]{display:none!important} .panel{font:15px system-ui;color:#14271e;background:#fff;border:1px solid #b5c9bb;border-radius:16px;padding:16px;width:min(310px,calc(100vw - 24px));max-height:70vh;overflow:auto;box-shadow:0 6px 24px #0003;margin-bottom:8px} button,select{font:600 14px system-ui;color:#164b35;background:#fff;border:1px solid #bdd0c2;border-radius:9px;padding:9px} button:active{background:#e2f0e5} .launcher{display:flex;justify-content:flex-end;gap:4px}.dismiss{background:#fff;color:#164b35;border-radius:999px;min-width:36px;box-shadow:0 2px 8px #0003}.launch{background:#164b35;color:#fff;border-radius:999px;box-shadow:0 2px 8px #0003} .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} label{display:block;margin-top:10px;font-weight:600} select{width:100%;margin-top:4px} small{display:block;color:#53655a;margin-top:8px;line-height:1.4} .word{background:#eef7ee;border-radius:10px;padding:12px;margin-top:12px} .mi{font-size:21px;font-weight:700} .en{font-size:16px;margin-top:4px} a{color:#164b35}</style>
+    root.innerHTML=`<style>*{box-sizing:border-box} [hidden]{display:none!important} .panel{font:15px system-ui;color:#14271e;background:#fff;border:1px solid #b5c9bb;border-radius:16px;padding:16px;width:min(310px,calc(100vw - 24px));max-height:70vh;overflow:auto;box-shadow:0 6px 24px #0003;margin-bottom:8px} button,select{font:600 14px system-ui;color:#164b35;background:#fff;border:1px solid #bdd0c2;border-radius:9px;padding:9px} button:active{background:#e2f0e5} .launcher{display:flex;justify-content:flex-end}.launch{background:#164b35;color:#fff;border-radius:999px;box-shadow:0 2px 8px #0003} .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} label{display:block;margin-top:10px;font-weight:600} select{width:100%;margin-top:4px} small{display:block;color:#53655a;margin-top:8px;line-height:1.4} .word{background:#eef7ee;border-radius:10px;padding:12px;margin-top:12px} .mi{font-size:21px;font-weight:700} .en{font-size:16px;margin-top:4px} a{color:#164b35}</style>
     <div class="panel" hidden><strong>Te reo immersion</strong><small id="summary"></small>
-    <div class="word" hidden><div class="mi" lang="mi"></div><div class="en"></div><small id="note"></small><small id="level"></small><div class="row"><button id="known">I knew it</button><button id="practice">Practise more</button><button id="mastered">Mastered</button></div><small><a id="dict" href="https://maoridictionary.co.nz/" target="_blank" rel="noopener noreferrer">Dictionary</a></small></div>
     <label for="tier">Vocabulary size</label><select id="tier"></select>
     <label><input type="checkbox" id="auto-level"> Automatically level up</label><small id="tier-progress"></small>
     <label><input type="checkbox" id="phrases"> Include complete phrases</label>
     <label for="phrase-list">Browse phrases</label><select id="phrase-list"><option value="">Choose a phrase…</option></select>
-    <div class="row"><button id="site"></button><button id="refresh">Refresh vocabulary</button></div><small id="status"></small><small id="scope"></small></div><div class="launcher"><button class="launch" aria-expanded="false">Te reo</button><button class="dismiss" aria-label="Hide Te reo button for this page" title="Hide for this page">×</button></div>`;
+    <div class="word" hidden><div class="mi" lang="mi"></div><div class="en"></div><small id="note"></small><small><a id="dict" href="https://maoridictionary.co.nz/" target="_blank" rel="noopener noreferrer">Dictionary</a></small></div>
+    <div class="row"><button id="site"></button><button id="refresh">Refresh vocabulary</button><button id="hide">Hide Te reo button for this page</button></div><small id="status"></small><small id="scope"></small></div><div class="launcher"><button class="launch" aria-expanded="false">Te reo</button></div>`;
     const $=s=>root.querySelector(s),panel=$('.panel'),launch=$('.launch'),word=$('.word');
-    function open(yes){if(yes) $('.launcher').hidden=false;panel.hidden=!yes;launch.setAttribute('aria-expanded',String(yes));}
+    function open(yes){if(yes)update();panel.hidden=!yes;launch.setAttribute('aria-expanded',String(yes));}
     function update(){
       const tiers=bundle.manifest.tiers;
       if([...$('#tier').options].map(o=>+o.value).join()!==tiers.join()){$('#tier').replaceChildren(...tiers.map(n=>{const o=document.createElement('option');o.value=n;o.textContent=n+' words';return o;}));}
@@ -276,18 +283,16 @@
       const counts={new:0,learning:0,familiar:0,mastered:0};for(const id of ids)counts[progressStage(progress[id])]++;
       $('#summary').textContent=counts.new+' new · '+counts.learning+' learning · '+counts.familiar+' familiar · '+counts.mastered+' mastered';
       word.hidden=!selected;
-      if(selected){$('.mi').textContent=selected.mi;$('.en').textContent=selected.en;$('#note').textContent=selected.entry.usage_note||'';$('#level').textContent=progressStage(progress[selected.id]);$('#dict').href='https://maoridictionary.co.nz/search?keywords='+encodeURIComponent(selected.mi);}
+      if(selected){$('.mi').textContent=selected.mi;$('.en').textContent=selected.en;$('#note').textContent=selected.entry.usage_note||'';$('#dict').href='https://maoridictionary.co.nz/search?keywords='+encodeURIComponent(selected.mi);}
     }
-    function reapply(){const old=selected;apply();selected=old;update();}
     launch.onclick=()=>open(panel.hidden);
-    $('.dismiss').onclick=()=>{open(false);$('.launcher').hidden=true;};
+    $('#hide').onclick=()=>{open(false);$('.launcher').hidden=true;};
     $('#tier').onchange=e=>{state.level=+e.target.value;state.autoLevel=false;saveSettings();apply();};
     $('#auto-level').onchange=e=>{state.autoLevel=e.target.checked;saveSettings();if(maybeLevelUp())apply();else update();};
     $('#phrases').onchange=e=>{state.phrases=e.target.checked;saveSettings();apply();};
     $('#site').onclick=()=>{state.disabledHosts=state.disabledHosts.includes(host)?state.disabledHosts.filter(h=>h!==host):[...state.disabledHosts,host];saveSettings();apply();};
     $('#refresh').onclick=()=>refresh(true);
     $('#phrase-list').onchange=e=>{const phrase=bundle.phrases.entries.find(p=>p.id===e.target.value);if(phrase){selected={id:phrase.id,en:phrase.english[0],mi:phrase.maori,entry:phrase};record(phrase.id,'reveal');update();}};
-    for(const event of ['known','practice','mastered'])$('#'+event).onclick=()=>{if(selected){record(selected.id,event);reapply();}};
     document.body.append(el);return {open,update};
   }
   (async()=>{

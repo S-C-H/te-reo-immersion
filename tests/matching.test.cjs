@@ -6,7 +6,7 @@ test('tier sizes and boundaries',()=>{assert.equal(vocab.length,200);assert.deep
 test('basic translation',()=>assert.deepEqual(pairs('The dog saw children near the river.'),[['dog','kurī'],['children','tamariki'],['river','awa']]));
 test('idiom and word boundaries',()=>{assert.deepEqual(pairs('Hot dogs are popular. The dog is here.'),[['dog','kurī']]);assert.deepEqual(pairs('The riverbank and dogwood are beautiful.'),[]);});
 test('verb versus noun',()=>assert.deepEqual(pairs('We will train tomorrow. The train is late.'),[['train','tereina']]));
-const {bundled,validateBundle,progressStage,updateProgress,presentation,tierProgress,loadRemote}=require('../te-reo-immersion.user.js');
+const {bundled,validateBundle,progressStage,updateProgress,presentation,tierProgress,toggleReveal,loadRemote}=require('../te-reo-immersion.user.js');
 const fs=require('node:fs');const path=require('node:path');
 const data=name=>fs.readFileSync(path.join(__dirname,'../data',name),'utf8');
 test('phrase matching and safe exclusion',()=>{
@@ -51,4 +51,17 @@ test('level progression needs sufficient coverage and familiarity',()=>{
  assert.equal(tierProgress(200,bundled,progress,today).ready,false);
  for(const e of vocab.slice(0,13))progress[e.id]=updateProgress(progress[e.id],'reveal','2026-12-23');
  assert.equal(tierProgress(100,bundled,progress,today).ready,false);
+});
+
+test('one inline English reveal at a time; second tap restores Māori',()=>{
+ const a={isConnected:true},b={isConnected:true},info=new Map([[a,{id:'dog',mi:'kurī',en:'dog'}],[b,{id:'cat',mi:'ngeru',en:'cat'}]]);
+ const events=[],render=(span,h,english)=>{span.text=english?h.en:h.mi},record=(id,event)=>events.push([id,event]);
+ let previous=toggleReveal(null,a,info,render,record);
+ assert.equal(a.text,'dog');assert.equal(previous,a);
+ previous=toggleReveal(previous,a,info,render,record);
+ assert.equal(previous,null);assert.equal(a.text,'kurī');assert.equal(events.length,1);
+ previous=toggleReveal(previous,a,info,render,record);
+ previous=toggleReveal(previous,b,info,render,record);
+ assert.equal(a.text,'kurī');assert.equal(b.text,'cat');assert.equal(previous,b);
+ assert.deepEqual(events,[['dog','reveal'],['dog','reveal'],['cat','reveal']]);
 });
